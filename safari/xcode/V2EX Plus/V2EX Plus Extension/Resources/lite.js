@@ -1,4 +1,4 @@
-// Generated from userscript/v2ex-plus.user.js 1.13.57. Do not edit directly.
+// Generated from userscript/v2ex-plus.user.js 1.13.60. Do not edit directly.
 (function boot() {
   "use strict";
 
@@ -263,6 +263,8 @@
   let nestedReplyRoot = null;
   let nestedReplyAnchor = null;
   let nestedReplyOrder = [];
+  let nestedReplyGeometryObserver = null;
+  let nestedReplyGeometryFrame = null;
   let emojiPickerEnabled = true;
   let replySubmitShortcutBound = false;
   let editorImageUploadObserver = null;
@@ -4268,10 +4270,12 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
     updateReplyStructureClasses(cells);
     nestedReplyApplied = true;
+    observeNestedReplyGeometry(cells);
   }
 
   function flattenNestedReplies() {
     if (!/^\/t\/\d+/.test(window.location.pathname)) return;
+    stopNestedReplyGeometry();
 
     const cells = (nestedReplyOrder.length > 0 ? nestedReplyOrder : getCommentCells())
       .filter((cell) => cell && cell.isConnected);
@@ -4289,6 +4293,10 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         root.appendChild(cell);
       }
       cell.classList.remove("v2p-indent", "v2p-reply-leaf", "v2p-reply-last");
+      delete cell.dataset.v2pReplyDepth;
+      for (const property of ["--v2p-reply-rail-start", "--v2p-reply-rail-offset", "--v2p-reply-branch-span", "--v2p-reply-branch-y"]) {
+        cell.style.removeProperty(property);
+      }
     });
     document.querySelectorAll("#Main .v2p-member-ref").forEach((ref) => {
       ref.classList.add("v2p-member-ref-show");
@@ -4297,13 +4305,103 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   }
 
   function updateReplyStructureClasses(cells) {
+    const depths = new Map();
     cells.forEach((cell) => {
+      const depth = cell.parentElement?.matches('.cell[id^="r"]')
+        ? (depths.get(cell.parentElement) || 0) + 1
+        : 0;
+      depths.set(cell, depth);
+      cell.dataset.v2pReplyDepth = String(depth);
       const hasNestedReply = !!cell.querySelector('.cell[id^="r"]');
       const nextSibling = cell.nextElementSibling;
       const hasNextReply = !!(nextSibling && nextSibling.matches('.cell[id^="r"]'));
       cell.classList.toggle("v2p-reply-leaf", !hasNestedReply);
       cell.classList.toggle("v2p-reply-last", !hasNextReply);
     });
+  }
+
+  function calculateNestedReplyConnector(cellRect, parentAvatarRect, avatarRect, firstReply, gap, lineWidth) {
+    const railLeft = parentAvatarRect.left + parentAvatarRect.width / 2 - lineWidth / 2;
+    return {
+      start: firstReply ? parentAvatarRect.bottom + gap - cellRect.top : 0,
+      offset: railLeft - cellRect.left,
+      span: Math.max(0, avatarRect.left - gap - railLeft),
+      branchY: avatarRect.top + avatarRect.height / 2 - cellRect.top,
+    };
+  }
+
+  function updateNestedReplyGeometry() {
+    if (!nestedReplyApplied) return;
+    const cells = nestedReplyOrder.filter((cell) => cell.isConnected);
+    const avatars = new Map();
+    const firstReplies = new Map();
+    for (const cell of cells) {
+      const avatar = getDirectTable(cell)?.querySelector(".avatar");
+      if (avatar) avatars.set(cell, avatar.getBoundingClientRect());
+      if (cell.classList.contains("v2p-indent") && !firstReplies.has(cell.parentElement)) {
+        firstReplies.set(cell.parentElement, cell);
+      }
+    }
+
+    // Read all layout before writing styles; multi-line bodies can move every later branch.
+    const measurements = [];
+    for (const cell of cells) {
+      if (!cell.classList.contains("v2p-indent")) continue;
+      const avatar = avatars.get(cell);
+      const parentAvatar = avatars.get(cell.parentElement);
+      if (!avatar || !parentAvatar) continue;
+      const style = getComputedStyle(cell);
+      const geometry = calculateNestedReplyConnector(
+        cell.getBoundingClientRect(), parentAvatar, avatar,
+        firstReplies.get(cell.parentElement) === cell,
+        parseFloat(style.getPropertyValue("--v2p-reply-avatar-gap")) || 8,
+        parseFloat(style.getPropertyValue("--v2p-reply-line-width")) || 2,
+      );
+      measurements.push({ cell, geometry });
+    }
+    for (const { cell, geometry } of measurements) {
+      for (const [property, value] of [
+        ["--v2p-reply-rail-start", geometry.start],
+        ["--v2p-reply-rail-offset", geometry.offset],
+        ["--v2p-reply-branch-span", geometry.span],
+        ["--v2p-reply-branch-y", geometry.branchY],
+      ]) {
+        const pixels = value + "px";
+        if (cell.style.getPropertyValue(property) !== pixels) cell.style.setProperty(property, pixels);
+      }
+    }
+  }
+
+  function scheduleNestedReplyGeometry() {
+    if (!nestedReplyApplied || nestedReplyGeometryFrame !== null) return;
+    nestedReplyGeometryFrame = requestAnimationFrame(() => {
+      nestedReplyGeometryFrame = null;
+      updateNestedReplyGeometry();
+    });
+  }
+
+  function observeNestedReplyGeometry(cells) {
+    stopNestedReplyGeometry();
+    if (typeof ResizeObserver === "function") {
+      nestedReplyGeometryObserver = new ResizeObserver(scheduleNestedReplyGeometry);
+      for (const cell of cells) {
+        const table = getDirectTable(cell);
+        if (table) nestedReplyGeometryObserver.observe(table);
+      }
+      if (nestedReplyRoot) nestedReplyGeometryObserver.observe(nestedReplyRoot);
+    }
+    window.addEventListener("resize", scheduleNestedReplyGeometry, { passive: true });
+    nestedReplyRoot?.addEventListener("load", scheduleNestedReplyGeometry, true);
+    scheduleNestedReplyGeometry();
+  }
+
+  function stopNestedReplyGeometry() {
+    nestedReplyGeometryObserver?.disconnect();
+    nestedReplyGeometryObserver = null;
+    if (nestedReplyGeometryFrame !== null) cancelAnimationFrame(nestedReplyGeometryFrame);
+    nestedReplyGeometryFrame = null;
+    window.removeEventListener("resize", scheduleNestedReplyGeometry);
+    nestedReplyRoot?.removeEventListener("load", scheduleNestedReplyGeometry, true);
   }
 
   function getCommentCells() {

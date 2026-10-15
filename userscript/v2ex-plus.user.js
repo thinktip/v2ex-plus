@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         V2EX Plus
 // @namespace    https://v2ex.com/
-// @version      1.13.57
+// @version      1.13.60
 // @description  Lightweight V2EX layout, theme, navigation, reading, reply, and image tools.
 // @match        https://v2ex.com/*
 // @match        https://*.v2ex.com/*
@@ -295,7 +295,13 @@ html.v2p-lite-prepaint #LogoMobile {
     --zidx-tabs: 10;
     --zidx-tools-card: 10;
     --zidx-reply-box: 99;
-    --v2p-tp-nested-pd: 10px 5px 2px 10px;
+    --v2p-reply-indent: 28px;
+    --v2p-reply-rail-offset: -12px;
+    --v2p-reply-content-inset: 12px;
+    --v2p-reply-line-width: 2px;
+    --v2p-reply-branch-radius: 8px;
+    --v2p-reply-avatar-gap: 8px;
+    --v2p-reply-branch-y: 31px;
     --v2p-underline-offset: 0.5ex;
     --v2p-layout-column-gap: 25px;
     --v2p-layout-row-gap: 20px;
@@ -2356,43 +2362,77 @@ display: inline-block;
     margin-top:5px;
 }
 
-#Main .cell[id^="r"] > table ~ .cell[id^="r"] {
---bg-reply: var(--v2p-color-bg-reply);
+#Main .cell[id^="r"].v2p-indent {
+--bg-reply: var(--v2p-color-bg-content);
     position: relative;
-    z-index: var(--zidx-expand-btn);
-    padding: var(--v2p-tp-nested-pd);
-    border-left: 2px solid var(--v2p-color-border-darker);
-    border-top: 1px solid var(--v2p-color-border-darker);
-    border-radius: 10px;
-    margin:10px 0 0 30px;
-}
-
-#Main .cell[id^="r"] > table ~ .cell[id^="r"] .cell[id^="r"] {
-padding: 0;
+    margin: 0 0 0 var(--v2p-reply-indent);
+    padding: 12px 0 0 var(--v2p-reply-content-inset);
+    border: 0;
+    border-radius: 0;
     box-shadow: none;
 }
 
-#Main .cell[id^="r"] > table ~ .cell[id^="r"] .cell[id^="r"].v2p-indent {
-border-left: 2px solid var(--v2p-color-border-darker);
-    padding:10px 10px 2px 10px;
+#Main .cell[id^="r"].v2p-indent::before,
+#Main .cell[id^="r"].v2p-indent::after {
+content: "";
+    position: absolute;
+    left: var(--v2p-reply-rail-offset);
+    pointer-events: none;
 }
 
-#Main .cell[id^="r"] > table ~ .cell[id^="r"] tr td:first-of-type {
-width: 25px;
+#Main .cell[id^="r"].v2p-indent::before {
+top: var(--v2p-reply-rail-start, 0px);
+    bottom: 0;
+    border-left: var(--v2p-reply-line-width) solid var(--v2p-color-border-darker);
 }
 
-#Main .cell[id^="r"] > table ~ .cell[id^="r"] tr td:first-of-type .avatar {
-width: 25px !important;
-    height: 25px !important;
+#Main .cell[id^="r"].v2p-indent::after {
+top: calc(var(--v2p-reply-branch-y) - var(--v2p-reply-branch-radius));
+    box-sizing: border-box;
+    width: var(--v2p-reply-branch-span, calc(var(--v2p-reply-content-inset) - var(--v2p-reply-rail-offset) - var(--v2p-reply-avatar-gap)));
+    height: calc(var(--v2p-reply-branch-radius) + var(--v2p-reply-line-width) / 2);
+    border-left: var(--v2p-reply-line-width) solid var(--v2p-color-border-darker);
+    border-bottom: var(--v2p-reply-line-width) solid var(--v2p-color-border-darker);
+    border-bottom-left-radius: var(--v2p-reply-branch-radius);
+}
+
+#Main .cell[id^="r"].v2p-indent.v2p-reply-last::before {
+bottom: auto;
+    height: calc(var(--v2p-reply-branch-y) - var(--v2p-reply-branch-radius) - var(--v2p-reply-rail-start, 0px));
+}
+
+/* Keep long conversations readable after six levels of visual indentation. */
+#Main .cell[data-v2p-reply-depth="6"] .cell[id^="r"].v2p-indent {
+margin-left: 0;
+    padding-left: 0;
+}
+
+#Main .cell[data-v2p-reply-depth="6"] .cell[id^="r"].v2p-indent::before,
+#Main .cell[data-v2p-reply-depth="6"] .cell[id^="r"].v2p-indent::after {
+display: none;
+}
+
+#Main .cell[data-v2p-reply-depth="6"] .cell[id^="r"].v2p-indent > table .v2p-member-ref {
+display: inline;
+}
+
+#Main .cell[id^="r"].v2p-indent > table:first-of-type td:first-of-type {
+width: 28px;
+}
+
+#Main .cell[id^="r"].v2p-indent > table:first-of-type td:first-of-type .avatar {
+width: 28px !important;
+    height: 28px !important;
     border-radius: 4px;
 }
 
-#Main .cell[id^="r"] > table ~ .cell[id^="r"] tr td:nth-child(3) strong a {
-font-size: 13px;
+#Main .cell[id^="r"].v2p-indent > table td:nth-child(2) {
+width: 10px;
 }
 
-#Main .cell[id^="r"] > table ~ .cell[id^="r"] .reply_content {
-padding-right: 5px;
+#Main .cell[id^="r"].v2p-indent > table .reply_content {
+padding-bottom: 0;
+    overflow-wrap: anywhere;
 }
 
 #Main .cell[id^="r"] > table td:nth-of-type(2) {
@@ -3186,27 +3226,44 @@ display: inline;
     line-height: var(--v2p-reading-line-height) !important;
   }
 
-  #Main .cell[id^="r"] > table ~ .cell[id^="r"] {
-    margin: 10px 0 0 5px;
-    padding: var(--v2p-tp-nested-pd);
+  #Main {
+    --v2p-reply-indent: 20px;
+    --v2p-reply-rail-offset: -8px;
+    --v2p-reply-content-inset: 8px;
+    --v2p-reply-branch-radius: 6px;
+    --v2p-reply-branch-y: 29px;
   }
 
-  #Main .cell[id^="r"] > table ~ .cell[id^="r"] .cell[id^="r"].v2p-indent {
-    margin: 8px 0 0 5px;
-    padding: 8px 5px 2px 8px;
+  #Main .cell[id^="r"].v2p-indent {
+    padding-right: 0 !important;
+    padding-left: var(--v2p-reply-content-inset) !important;
   }
 
-  #Main .cell[id^="r"] > table ~ .cell[id^="r"] tr td:first-of-type {
-    width: 28px !important;
+  #Main .cell[data-v2p-reply-depth="1"].v2p-indent {
+    margin-left: 28px;
   }
 
-  #Main .cell[id^="r"] > table ~ .cell[id^="r"] .avatar {
-    width: 20px !important;
-    height: 20px !important;
+  #Main .cell[data-v2p-reply-depth="3"] .cell[id^="r"].v2p-indent {
+    margin-left: 0;
+    padding-left: 0 !important;
   }
 
-  #Main .cell[id^="r"] > table ~ .cell[id^="r"] .ago {
-    font-size: 10px !important;
+  #Main .cell[data-v2p-reply-depth="3"] .cell[id^="r"].v2p-indent::before,
+  #Main .cell[data-v2p-reply-depth="3"] .cell[id^="r"].v2p-indent::after {
+    display: none;
+  }
+
+  #Main .cell[data-v2p-reply-depth="3"] .cell[id^="r"].v2p-indent > table .v2p-member-ref {
+    display: inline;
+  }
+
+  #Main .cell[id^="r"].v2p-indent > table:first-of-type td:first-of-type {
+    width: 24px !important;
+  }
+
+  #Main .cell[id^="r"].v2p-indent > table:first-of-type td:first-of-type .avatar {
+    width: 24px !important;
+    height: 24px !important;
   }
 
 }
@@ -3325,8 +3382,42 @@ html.v2p-mobile #Main .cell[id^="r"] > table > tbody > tr > td:first-child .avat
   margin: 0;
 }
 html.v2p-mobile #Main .reply_content { overflow-wrap: anywhere; }
-html.v2p-mobile #Main .cell[id^="r"] .cell[id^="r"] { margin-left: 4px; }
-html.v2p-mobile #Main .cell[id^="r"] .cell[id^="r"] .cell[id^="r"] { margin-left: 0; }
+html.v2p-mobile #Main {
+  --v2p-reply-indent: 20px;
+  --v2p-reply-rail-offset: -8px;
+  --v2p-reply-content-inset: 8px;
+  --v2p-reply-branch-radius: 6px;
+  --v2p-reply-branch-y: 29px;
+}
+html.v2p-mobile #Main .cell[id^="r"].v2p-indent {
+  padding-right: 0 !important;
+  padding-left: var(--v2p-reply-content-inset) !important;
+}
+html.v2p-mobile #Main .cell[data-v2p-reply-depth="1"].v2p-indent {
+  margin-left: var(--v2p-reply-indent);
+}
+html.v2p-mobile #Main .cell[data-v2p-reply-depth="3"] .cell[id^="r"].v2p-indent {
+  margin-left: 0;
+  padding-left: 0 !important;
+}
+html.v2p-mobile #Main .cell[data-v2p-reply-depth="3"] .cell[id^="r"].v2p-indent::before,
+html.v2p-mobile #Main .cell[data-v2p-reply-depth="3"] .cell[id^="r"].v2p-indent::after {
+  display: none;
+}
+html.v2p-mobile #Main .cell[data-v2p-reply-depth="3"] .cell[id^="r"].v2p-indent > table .v2p-member-ref {
+  display: inline;
+}
+html.v2p-mobile #Main .cell[id^="r"].v2p-indent > table > tbody > tr > td:first-child {
+  width: 24px !important;
+  min-width: 24px;
+}
+html.v2p-mobile #Main .cell[id^="r"].v2p-indent > table > tbody > tr > td:first-child .avatar {
+  width: 24px !important;
+  height: 24px !important;
+  max-width: 24px !important;
+  max-height: 24px !important;
+  margin-top: 5px;
+}
 /* Reserve space for the floated topic author even when the title wraps. */
 html.v2p-mobile #Main .box:has(.topic_content) .header { display: flow-root; }
 html.v2p-mobile #Main .box:has(.topic_content) .header > .fr { margin: 0 0 8px 12px; width: 30px; }
@@ -4153,6 +4244,8 @@ html.v2p-theme-dark-default #Rightbar .v2p-lite-member-shortcut-chat:hover {
   let nestedReplyRoot = null;
   let nestedReplyAnchor = null;
   let nestedReplyOrder = [];
+  let nestedReplyGeometryObserver = null;
+  let nestedReplyGeometryFrame = null;
   let emojiPickerEnabled = true;
   let replySubmitShortcutBound = false;
   let editorImageUploadObserver = null;
@@ -8159,10 +8252,12 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
     updateReplyStructureClasses(cells);
     nestedReplyApplied = true;
+    observeNestedReplyGeometry(cells);
   }
 
   function flattenNestedReplies() {
     if (!/^\/t\/\d+/.test(window.location.pathname)) return;
+    stopNestedReplyGeometry();
 
     const cells = (nestedReplyOrder.length > 0 ? nestedReplyOrder : getCommentCells())
       .filter((cell) => cell && cell.isConnected);
@@ -8180,6 +8275,10 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         root.appendChild(cell);
       }
       cell.classList.remove("v2p-indent", "v2p-reply-leaf", "v2p-reply-last");
+      delete cell.dataset.v2pReplyDepth;
+      for (const property of ["--v2p-reply-rail-start", "--v2p-reply-rail-offset", "--v2p-reply-branch-span", "--v2p-reply-branch-y"]) {
+        cell.style.removeProperty(property);
+      }
     });
     document.querySelectorAll("#Main .v2p-member-ref").forEach((ref) => {
       ref.classList.add("v2p-member-ref-show");
@@ -8188,13 +8287,103 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   }
 
   function updateReplyStructureClasses(cells) {
+    const depths = new Map();
     cells.forEach((cell) => {
+      const depth = cell.parentElement?.matches('.cell[id^="r"]')
+        ? (depths.get(cell.parentElement) || 0) + 1
+        : 0;
+      depths.set(cell, depth);
+      cell.dataset.v2pReplyDepth = String(depth);
       const hasNestedReply = !!cell.querySelector('.cell[id^="r"]');
       const nextSibling = cell.nextElementSibling;
       const hasNextReply = !!(nextSibling && nextSibling.matches('.cell[id^="r"]'));
       cell.classList.toggle("v2p-reply-leaf", !hasNestedReply);
       cell.classList.toggle("v2p-reply-last", !hasNextReply);
     });
+  }
+
+  function calculateNestedReplyConnector(cellRect, parentAvatarRect, avatarRect, firstReply, gap, lineWidth) {
+    const railLeft = parentAvatarRect.left + parentAvatarRect.width / 2 - lineWidth / 2;
+    return {
+      start: firstReply ? parentAvatarRect.bottom + gap - cellRect.top : 0,
+      offset: railLeft - cellRect.left,
+      span: Math.max(0, avatarRect.left - gap - railLeft),
+      branchY: avatarRect.top + avatarRect.height / 2 - cellRect.top,
+    };
+  }
+
+  function updateNestedReplyGeometry() {
+    if (!nestedReplyApplied) return;
+    const cells = nestedReplyOrder.filter((cell) => cell.isConnected);
+    const avatars = new Map();
+    const firstReplies = new Map();
+    for (const cell of cells) {
+      const avatar = getDirectTable(cell)?.querySelector(".avatar");
+      if (avatar) avatars.set(cell, avatar.getBoundingClientRect());
+      if (cell.classList.contains("v2p-indent") && !firstReplies.has(cell.parentElement)) {
+        firstReplies.set(cell.parentElement, cell);
+      }
+    }
+
+    // Read all layout before writing styles; multi-line bodies can move every later branch.
+    const measurements = [];
+    for (const cell of cells) {
+      if (!cell.classList.contains("v2p-indent")) continue;
+      const avatar = avatars.get(cell);
+      const parentAvatar = avatars.get(cell.parentElement);
+      if (!avatar || !parentAvatar) continue;
+      const style = getComputedStyle(cell);
+      const geometry = calculateNestedReplyConnector(
+        cell.getBoundingClientRect(), parentAvatar, avatar,
+        firstReplies.get(cell.parentElement) === cell,
+        parseFloat(style.getPropertyValue("--v2p-reply-avatar-gap")) || 8,
+        parseFloat(style.getPropertyValue("--v2p-reply-line-width")) || 2,
+      );
+      measurements.push({ cell, geometry });
+    }
+    for (const { cell, geometry } of measurements) {
+      for (const [property, value] of [
+        ["--v2p-reply-rail-start", geometry.start],
+        ["--v2p-reply-rail-offset", geometry.offset],
+        ["--v2p-reply-branch-span", geometry.span],
+        ["--v2p-reply-branch-y", geometry.branchY],
+      ]) {
+        const pixels = value + "px";
+        if (cell.style.getPropertyValue(property) !== pixels) cell.style.setProperty(property, pixels);
+      }
+    }
+  }
+
+  function scheduleNestedReplyGeometry() {
+    if (!nestedReplyApplied || nestedReplyGeometryFrame !== null) return;
+    nestedReplyGeometryFrame = requestAnimationFrame(() => {
+      nestedReplyGeometryFrame = null;
+      updateNestedReplyGeometry();
+    });
+  }
+
+  function observeNestedReplyGeometry(cells) {
+    stopNestedReplyGeometry();
+    if (typeof ResizeObserver === "function") {
+      nestedReplyGeometryObserver = new ResizeObserver(scheduleNestedReplyGeometry);
+      for (const cell of cells) {
+        const table = getDirectTable(cell);
+        if (table) nestedReplyGeometryObserver.observe(table);
+      }
+      if (nestedReplyRoot) nestedReplyGeometryObserver.observe(nestedReplyRoot);
+    }
+    window.addEventListener("resize", scheduleNestedReplyGeometry, { passive: true });
+    nestedReplyRoot?.addEventListener("load", scheduleNestedReplyGeometry, true);
+    scheduleNestedReplyGeometry();
+  }
+
+  function stopNestedReplyGeometry() {
+    nestedReplyGeometryObserver?.disconnect();
+    nestedReplyGeometryObserver = null;
+    if (nestedReplyGeometryFrame !== null) cancelAnimationFrame(nestedReplyGeometryFrame);
+    nestedReplyGeometryFrame = null;
+    window.removeEventListener("resize", scheduleNestedReplyGeometry);
+    nestedReplyRoot?.removeEventListener("load", scheduleNestedReplyGeometry, true);
   }
 
   function getCommentCells() {

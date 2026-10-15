@@ -4,7 +4,7 @@
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
   },
   "name": "V2EX Plus",
-  "version": "1.13.57",
+  "version": "1.13.60",
   "description": "Safari edition of V2EX Plus.",
   "permissions": [
     "storage",
