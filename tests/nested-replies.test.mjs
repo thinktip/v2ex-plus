@@ -39,18 +39,68 @@ test('flex header decorates native controls once and keeps their click targets',
     s.includes('ignoreReply') ? hide : s.includes('thankReply') ? thank : s.includes('replyOne') ? reply : null};
   const header = {querySelector: s => s === '.no' ? {parentElement: actions} : null};
   const context = vm.createContext({
-    window: {location: {pathname: '/t/42'}}, getCommentCells: () => [{}], getDirectTable: () => ({}),
-    getContentCell: () => ({querySelector: s => s.includes('.flex-one-row') ? header : null}),
+    window: {location: {pathname: '/t/42'}},
     buildSvgIcon: p => '<svg>' + p + '</svg>',
   });
-  vm.runInContext(section('initReplyActionIcons', 'initImageUpload'), context);
-  assert.equal(context.initReplyActionIcons(), true);
-  assert.equal(context.initReplyActionIcons(), false);
+  const replies = [{contentCell: {querySelector: s => s.includes('.flex-one-row') ? header : null}}];
+  vm.runInContext(section('initReplyActionIcons', 'initReplySubmitShortcut'), context);
+  assert.equal(context.initReplyActionIcons(replies), true);
+  assert.equal(context.initReplyActionIcons(replies), false);
   assert.deepEqual([hide.title, thank.title, reply.title], ['隐藏回复','感谢回复','回复']);
   for (const control of [hide, thank, reply]) {
     assert.match(control.innerHTML, /^<svg>/);
     assert.ok(control.onclick());
   }
+});
+
+test('a frame measures all replies before folding and batches late image loads', () => {
+  const frames = [], log = [], loads = [];
+  const context = vm.createContext({
+    pendingReplyMeasurements: new Set(), LONG_REPLY_THRESHOLD: 550,
+    requestAnimationFrame: callback => frames.push(callback),
+    foldLongReplyContent: content => { log.push('fold ' + content.id); content.folded = true; },
+  });
+  vm.runInContext(section('initLongReplyFolding', 'foldLongReplyContent'), context);
+  const replies = [550, 549, 800, 900].map((height, id) => ({ content: {
+    id, height, isConnected: true, dataset: {}, closest() { return this.folded; },
+    get scrollHeight() { log.push('read ' + id); return this.height; },
+    querySelectorAll: () => [{complete: false, addEventListener: (_, fn) => loads.push(fn)}],
+  }}));
+  context.initLongReplyFolding(replies);
+  context.initLongReplyFolding(replies);
+  replies[3].content.isConnected = false;
+  assert.equal(loads.length, 4);
+  assert.equal(frames.length, 1);
+  frames.shift()();
+  assert.deepEqual(log, ['read 0', 'read 1', 'read 2', 'fold 0', 'fold 2']);
+  log.length = 0;
+  replies[1].content.height = 650;
+  loads.forEach(load => load());
+  loads[1]();
+  assert.equal(frames.length, 1);
+  frames.shift()();
+  assert.deepEqual(log, ['read 1', 'fold 1']);
+});
+
+test('reply updates only process the outer added subtree, even when folding is off', async () => {
+  let receive;
+  const seen = [], decorated = [];
+  const context = vm.createContext({
+    document: {querySelector: () => ({parentElement: {}})},
+    window: {MutationObserver: true}, SVGElement: class {},
+    MutationObserver: class { constructor(fn) { receive = fn; } observe() {} },
+    collectReplies(root) { seen.push(root); return [root]; },
+    initReplyActionIcons(rows) { decorated.push(...rows); },
+    initLongReplyFolding() { assert.fail('folding was disabled'); },
+  });
+  vm.runInContext(section('addedRoots','findStructureMatches') + section('observeReplyUpdates','initLongReplyFolding'), context);
+  context.observeReplyUpdates(Promise.resolve(false));
+  const group = {nodeType: 1, isConnected: true, firstElementChild: {}, matches: () => false, closest: () => true};
+  const child = {...group, parentElement: group};
+  receive([{addedNodes: [child, {...group, isConnected: false}]}, {addedNodes: [group, child]}]);
+  await Promise.resolve();
+  assert.deepEqual(seen, [group]);
+  assert.deepEqual(decorated, [group]);
 });
 
 test('official write and preview controls suppress the duplicate tab bar', () => {

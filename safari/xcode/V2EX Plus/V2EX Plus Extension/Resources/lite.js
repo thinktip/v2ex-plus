@@ -1,4 +1,4 @@
-// Generated from userscript/v2ex-plus.user.js 1.13.63. Do not edit directly.
+// Generated from userscript/v2ex-plus.user.js 1.13.64. Do not edit directly.
 (function boot() {
   "use strict";
 
@@ -11,6 +11,7 @@
   const TOGGLE_ID = "v2p-lite-theme-toggle";
   const NATIVE_TOGGLE_SELECTOR = 'a[href*="/settings/night/toggle"]';
   const STRUCTURE_MARKER_SELECTOR = [
+    "#workspace",
     "#Singleton",
     "#site-header",
     "#Wrapper > .content",
@@ -119,6 +120,7 @@
       { ld: `https://i.imgur.com/${ld}.png`, hd: `https://i.imgur.com/${hd}.png` },
     ]),
   );
+  const EMOJI_HD_BY_SOURCE = new Map(Object.values(EMOJI_LINKS).map(({ ld, hd }) => [ld, hd]));
   const EMOJI_GROUPS = [
     {
       title: "流行",
@@ -258,8 +260,7 @@
   let pageInitialized = false;
   let emojiPickerEnabled = true;
   let replySubmitShortcutBound = false;
-  let editorImageUploadObserver = null;
-  let editorImageUploadStopTimer = null;
+  const pendingReplyMeasurements = new Set();
   let topicToolsInitialized = false;
   let defaultReplyToolbarExpanded = null;
   let dailyCheckinRunning = false;
@@ -322,8 +323,9 @@
     void syncNativeNight(currentMode);
     initMobileTopicRows();
     initNodeNavigation();
-    initReplyActionIcons();
-    initImageUpload();
+    const replies = /^\/t\/\d+/.test(location.pathname) ? collectReplies() : [];
+    if (replies.length) initReplyActionIcons(replies);
+    bindReplyImageUpload();
     initReplySubmitShortcut();
     initMemberActivityRing();
     initMemberStatsCapsule();
@@ -336,7 +338,8 @@
     initCheckinIndicator();
     replaceEmojiImagesWithHD(document);
     void applyDisplaySettings();
-    void initConfigurableTopicFeatures();
+    void initConfigurableTopicFeatures(replies);
+    observePageStructure();
   }
 
   function normalizeMode(mode) {
@@ -601,48 +604,36 @@
     if (!window.MutationObserver) return;
 
     const observer = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        mutation.addedNodes.forEach((node) => {
-          if (node.nodeType !== 1) return;
-          markPageStructure(node);
-        });
-      });
+      for (const node of addedRoots(mutations)) markPageStructure(node);
     });
-
-    let stopped = false;
-    let stopTimer = null;
-    const stop = () => {
-      if (stopped) return;
-      stopped = true;
-      observer.disconnect();
-      if (stopTimer !== null) clearTimeout(stopTimer);
-    };
-    const observeTarget = (target) => {
-      if (!target || stopped) return;
-      observer.disconnect();
-      observer.observe(target, { childList: true, subtree: true });
-    };
-    const observeBody = () => {
-      if (!document.body || stopped) return;
-      markPageStructure(document.body);
-      observeTarget(document.body);
-      stopTimer = setTimeout(stop, 8000);
-    };
-
-    if (document.body) {
-      observeBody();
-    } else {
-      observeTarget(docEl);
-      document.addEventListener("DOMContentLoaded", observeBody, { once: true });
-    }
+    observer.observe(document.body || docEl, { childList: true, subtree: true });
+    setTimeout(() => observer.disconnect(), 8000);
   }
 
-  observePageStructure();
+  // A single mutation batch may contain both a new container and its children.
+  function addedRoots(records) {
+    const roots = new Set();
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node.nodeType === 1 && node.isConnected && !(node instanceof SVGElement)) roots.add(node);
+      }
+    }
+    if (roots.size > 1) {
+      for (const node of roots) {
+        for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+          if (!roots.has(parent)) continue;
+          roots.delete(node);
+          break;
+        }
+      }
+    }
+    return roots;
+  }
 
   function findStructureMatches(root, selector) {
     const matches = [];
     if (root && root.nodeType === 1 && root.matches && root.matches(selector)) matches.push(root);
-    if (root && root.querySelectorAll) matches.push(...root.querySelectorAll(selector));
+    if (root?.firstElementChild) matches.push(...root.querySelectorAll(selector));
     return matches;
   }
 
@@ -691,6 +682,10 @@
 
   function markPageStructure(root) {
     findStructureMatches(root, STRUCTURE_MARKER_SELECTOR).forEach((element) => {
+      if (element.id === "workspace" && pageInitialized) {
+        bindEditorImageUpload(element);
+        return;
+      }
       if (element.id === "site-header" || element.matches("#Wrapper > .content")) {
         initMobileLayout();
         return;
@@ -930,14 +925,15 @@
       tags: '<path d="m20 13-7 7a2 2 0 0 1-3 0l-8-8V2h10l8 8a2 2 0 0 1 0 3z"/><circle cx="7" cy="7" r="1"/>',
       chat: '<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/>',
     };
-    document.querySelectorAll('#Main a, #Main button, #Main input[type="button"]').forEach((link) => {
-      if (!link.closest(".topic_buttons") && !link.closest(".box")?.querySelector(".topic_content")) return;
-      if (link.closest(".topic_content, .reply_content, #reply-box")) return;
+    const controls = document.querySelectorAll('#Main a, #Main button, #Main input[type="button"]');
+    controls.forEach((link) => {
       const label = (link.value || link.textContent).trim();
       const key = /^(?:加入收藏|取消收藏|收藏|Favorite|Unfavorite|Bookmark)$/i.test(label) ? "bookmark"
         : /^tweet$/i.test(label) ? "tweet" : /^(?:share|分享)$/i.test(label) ? "share"
         : /^(?:忽略主题|取消忽略|ignore)$/i.test(label) ? "ignore" : /^(?:感谢|已感谢|thank|thanks)$/i.test(label) ? "heart" : null;
       if (!key) return;
+      if (link.closest(".topic_content, .reply_content, #reply-box")) return;
+      if (!link.closest(".topic_buttons") && !link.closest(".box")?.querySelector(".topic_content")) return;
       link.title = label;
       link.setAttribute("aria-label", label);
       link.classList.add("v2p-topic-icon-action");
@@ -951,7 +947,7 @@
       icon.classList.add("v2p-topic-tag-icon");
       icon.innerHTML = buildSvgIcon(icons.tags);
     });
-    document.querySelectorAll("#Main a, #Main button").forEach((link) => {
+    controls.forEach((link) => {
       if (!/^(?:💬\s*)?开启对话$/.test(link.textContent.trim()) || link.classList.contains("v2p-topic-chat-link")) return;
       const container = link.parentElement;
       if (container) {
@@ -1318,7 +1314,7 @@
     return changed;
   }
 
-  function initReplyActionIcons() {
+  function initReplyActionIcons(replies) {
     if (!/^\/t\/\d+/.test(window.location.pathname)) return false;
 
     const iconPaths = {
@@ -1338,9 +1334,7 @@
     };
 
     let changed = false;
-    getCommentCells().forEach((cell) => {
-      const table = getDirectTable(cell);
-      const contentCell = table && getContentCell(table);
+    replies.forEach(({ contentCell }) => {
       const header = contentCell?.querySelector(":scope > .flex-one-row, :scope > .fr");
       const actions = header?.querySelector(".no")?.parentElement
         || header?.querySelector('[onclick*="replyOne"]')?.parentElement;
@@ -1358,39 +1352,6 @@
     });
 
     return changed;
-  }
-
-  function initImageUpload() {
-    bindReplyImageUpload();
-    initEditorImageUpload();
-  }
-
-  function initEditorImageUpload() {
-    if (bindEditorImageUpload()) {
-      stopEditorImageUploadObserver();
-      return;
-    }
-    if (editorImageUploadObserver || !window.MutationObserver) return;
-
-    editorImageUploadObserver = new MutationObserver(() => {
-      if (bindEditorImageUpload()) stopEditorImageUploadObserver();
-    });
-    editorImageUploadObserver.observe(document.body || docEl, {
-      childList: true,
-      subtree: true,
-    });
-    editorImageUploadStopTimer = setTimeout(stopEditorImageUploadObserver, 8000);
-  }
-
-  function stopEditorImageUploadObserver() {
-    if (editorImageUploadObserver) {
-      editorImageUploadObserver.disconnect();
-      editorImageUploadObserver = null;
-    }
-    if (editorImageUploadStopTimer !== null) {
-      clearTimeout(editorImageUploadStopTimer);
-      editorImageUploadStopTimer = null;
-    }
   }
 
   function initReplySubmitShortcut() {
@@ -1502,50 +1463,70 @@
     if (submitter) submitter.click();
   }
 
-  async function initConfigurableTopicFeatures() {
+  async function initConfigurableTopicFeatures(replies) {
     if (!/^\/t\/\d+/.test(window.location.pathname)) return;
 
+    const folding = readBooleanSetting(AUTO_FOLD_REPLIES_KEY, true);
+    observeReplyUpdates(folding);
     const [autoFoldReplies, replyPreview, autoJumpReplies] = await Promise.all([
-      readBooleanSetting(AUTO_FOLD_REPLIES_KEY, true),
+      folding,
       readBooleanSetting(REPLY_PREVIEW_KEY, true),
       readBooleanSetting(AUTO_JUMP_REPLIES_KEY, true),
     ]);
 
-    if (autoFoldReplies) initLongReplyFolding();
-    // AJAX replies replace the list contents without reloading the page.
-    const list = document.querySelector("#Main .reply-threads");
-    if (list) {
-      new MutationObserver((records) => {
-        if (!records.some(({ addedNodes }) => Array.from(addedNodes).some(
-          (node) => node.matches?.(".cell[data-reply-id], .reply-threads"),
-        ))) return;
-        initReplyActionIcons();
-        if (autoFoldReplies) initLongReplyFolding();
-      }).observe(list.parentElement, { childList: true, subtree: true });
-    }
+    if (autoFoldReplies) initLongReplyFolding(replies);
     if (replyPreview) initReplyPreview();
-    if (autoJumpReplies) initPaginationReplyJump();
+    if (autoJumpReplies) initPaginationReplyJump(replies.find(({ cell }) => cell.isConnected)?.cell);
   }
 
-  function initLongReplyFolding() {
-    getCommentCells().forEach((cell) => {
-      const table = getDirectTable(cell);
-      const content = table && getReplyContentEl(table);
-      if (!content || content.dataset.v2pLiteFoldObserved === "1") return;
+  function observeReplyUpdates(folding) {
+    const list = document.querySelector("#Main .reply-threads");
+    if (!list || !window.MutationObserver) return;
+    const observer = new MutationObserver((records) => {
+      const added = [];
+      for (const root of addedRoots(records)) {
+        if (!root.firstElementChild || root.matches(".v2p-lite-long-reply, .reply_content")) continue;
+        if (!root.closest(".reply-threads") && !root.querySelector(".reply-threads")) continue;
+        added.push(...collectReplies(root));
+      }
+      if (!added.length) return;
+      initReplyActionIcons(added);
+      folding.then((enabled) => { if (enabled) initLongReplyFolding(added); });
+    });
+    // The site can replace the entire list or just its children after posting.
+    observer.observe(list.parentElement, { childList: true, subtree: true });
+  }
+
+  function initLongReplyFolding(replies) {
+    replies.forEach(({ content }) => {
+      if (!content.isConnected || content.dataset.v2pLiteFoldObserved === "1") return;
 
       content.dataset.v2pLiteFoldObserved = "1";
-      const evaluate = () => foldLongReplyContent(content);
-      requestAnimationFrame(evaluate);
+      const evaluate = () => scheduleReplyMeasurement(content);
+      evaluate();
       content.querySelectorAll("img").forEach((image) => {
         if (!image.complete) image.addEventListener("load", evaluate, { once: true });
       });
     });
   }
 
-  function foldLongReplyContent(content) {
-    if (!content || content.closest(".v2p-lite-long-reply")) return;
-    if (content.scrollHeight < LONG_REPLY_THRESHOLD) return;
+  function scheduleReplyMeasurement(content) {
+    if (!pendingReplyMeasurements.size) requestAnimationFrame(measureReplies);
+    pendingReplyMeasurements.add(content);
+  }
 
+  function measureReplies() {
+    // Read all heights before wrapping any content to avoid repeated layout.
+    const longReplies = [];
+    for (const content of pendingReplyMeasurements) {
+      if (content.isConnected && !content.closest(".v2p-lite-long-reply") &&
+          content.scrollHeight >= LONG_REPLY_THRESHOLD) longReplies.push(content);
+    }
+    pendingReplyMeasurements.clear();
+    longReplies.forEach(foldLongReplyContent);
+  }
+
+  function foldLongReplyContent(content) {
     const parent = content.parentNode;
     if (!parent) return;
 
@@ -1783,7 +1764,7 @@
     return image;
   }
 
-  function initPaginationReplyJump() {
+  function initPaginationReplyJump(firstReply) {
     const topicPath = window.location.pathname;
     const shouldJump = consumePaginationJumpMarker(topicPath) || cameFromAnotherTopicPage(topicPath);
 
@@ -1808,7 +1789,7 @@
     );
 
     if (!shouldJump) return;
-    const target = document.querySelector("#Main .topic_buttons") || getCommentCells()[0];
+    const target = document.querySelector("#Main .topic_buttons") || firstReply;
     if (!target) return;
     target.classList.add("v2p-lite-reply-jump-target");
     requestAnimationFrame(() => target.scrollIntoView({ block: "start" }));
@@ -1838,11 +1819,6 @@
     } catch (error) {
       return false;
     }
-  }
-
-  function initEmojiPicker() {
-    bindReplyEmojiPicker();
-    replaceEmojiImagesWithHD(document);
   }
 
   function bindReplyEmojiPicker() {
@@ -1993,13 +1969,10 @@
   }
 
   function replaceEmojiImagesWithHD(root) {
-    const sourceMap = new Map(
-      Object.values(EMOJI_LINKS).map(({ ld, hd }) => [ld, hd]),
-    );
     root
       .querySelectorAll(".reply_content img.embedded_image, .payload img.embedded_image")
       .forEach((image) => {
-        const hd = sourceMap.get(image.getAttribute("src") || "");
+        const hd = EMOJI_HD_BY_SOURCE.get(image.getAttribute("src") || "");
         if (!hd) return;
         image.src = hd;
         image.classList.add("v2p-lite-emoji-image");
@@ -2030,8 +2003,7 @@
     return true;
   }
 
-  function bindEditorImageUpload() {
-    const wrapper = document.querySelector("#workspace");
+  function bindEditorImageUpload(wrapper) {
     if (!wrapper || wrapper.dataset.v2pLiteImageUploadBound === "1") return false;
 
     bindImageUploadToWrapper({
@@ -2928,7 +2900,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       defaultReplyToolbarExpanded = shouldExpandReplyToolbar;
       setTopicToolsExpanded(shouldExpandReplyToolbar);
     }
-    if (pageInitialized && emojiPickerEnabled) initEmojiPicker();
+    if (pageInitialized && emojiPickerEnabled) bindReplyEmojiPicker();
   }
 
   function bindDisplaySettingChanges() {
@@ -4109,11 +4081,15 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     }
   }
 
-  function getCommentCells() {
-    return Array.from(document.querySelectorAll('#Main .cell[id^="r"]')).filter((cell) => {
+  function collectReplies(root = document) {
+    const replies = [];
+    for (const cell of findStructureMatches(root, '#Main .cell[id^="r"]')) {
       const table = getDirectTable(cell);
-      return table && getContentCell(table) && getReplyContentEl(table);
-    });
+      const contentCell = table && getContentCell(table);
+      const content = contentCell && getReplyContentEl(table, contentCell);
+      if (content) replies.push({ cell, contentCell, content });
+    }
+    return replies;
   }
 
   function getDirectTable(cell) {
@@ -4125,8 +4101,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     return row && row.cells ? row.cells[2] : null;
   }
 
-  function getReplyContentEl(table) {
-    const contentCell = getContentCell(table);
+  function getReplyContentEl(table, contentCell = getContentCell(table)) {
     if (!contentCell) return null;
     for (const child of contentCell.children) {
       if (child.classList?.contains("reply_content")) return child;

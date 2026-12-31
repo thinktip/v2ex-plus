@@ -8,7 +8,7 @@ const popupJs = await readFile(new URL("../chrome/popup.js", import.meta.url), "
 
 function extractRunDailyCheckin() {
   const start = source.indexOf("  async function runDailyCheckin(");
-  const end = source.indexOf("\n  function getCommentCells()", start);
+  const end = source.indexOf("\n  function collectReplies(", start);
   assert.notEqual(start, -1, "runDailyCheckin should exist");
   assert.notEqual(end, -1, "runDailyCheckin should have a stable boundary");
   return source.slice(start, end).trim();
