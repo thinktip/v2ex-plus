@@ -1,4 +1,4 @@
-// Generated from userscript/v2ex-plus.user.js 1.13.62. Do not edit directly.
+// Generated from userscript/v2ex-plus.user.js 1.13.63. Do not edit directly.
 (function boot() {
   "use strict";
 
@@ -846,12 +846,13 @@
       }
     }
 
+    const selected = selectNavItem(config, activeHref, urlTab);
     config.forEach((item) => {
       if (!item.visible) return;
 
       const link = document.createElement("a");
       link.href = item.href;
-      link.className = isCurrentNavItem(item, activeHref, urlTab) ? "tab_current" : "tab v2p-hover-btn";
+      link.className = item === selected ? "tab_current" : "tab v2p-hover-btn";
 
       if (item.name === "Planet") {
         link.innerHTML = buildSvgIcon(TAB_ICONS.Planet);
@@ -873,24 +874,25 @@
     return active ? active.getAttribute("href") || "" : "";
   }
 
-  function isCurrentNavItem(item, activeHref, urlTab) {
-    if (activeHref && normalizeHref(activeHref) === normalizeHref(item.href)) return true;
-
-    const itemUrl = new URL(item.href, location.origin);
-    const itemTab = itemUrl.searchParams.get("tab");
-    if (itemTab) {
-      let currentTab = urlTab;
-      if (!currentTab) {
-        try {
-          currentTab = localStorage.getItem(LAST_TAB_STORAGE_KEY);
-        } catch (error) {
-          currentTab = null;
-        }
+  function selectNavItem(config, activeHref, urlTab) {
+    const visible = config.filter((item) => item.visible);
+    const byTab = (tab) => visible.find((item) => {
+      try {
+        return new URL(item.href, location.origin).searchParams.get("tab") === tab;
+      } catch {
+        return false;
       }
-      return currentTab === itemTab;
+    });
+    if (urlTab) return byTab(urlTab);
+    if (activeHref) return visible.find((item) => normalizeHref(item.href) === normalizeHref(activeHref));
+    const current = visible.find((item) => normalizeHref(item.href) === location.pathname);
+    if (current || location.pathname !== "/") return current;
+    try {
+      const saved = localStorage.getItem(LAST_TAB_STORAGE_KEY);
+      return saved ? byTab(saved) : undefined;
+    } catch {
+      return undefined;
     }
-
-    return location.pathname === itemUrl.pathname && !itemUrl.search;
   }
 
   function normalizeHref(href) {
