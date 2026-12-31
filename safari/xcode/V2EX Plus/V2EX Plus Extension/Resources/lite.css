@@ -1,4 +1,4 @@
-/* Generated from userscript/v2ex-plus.user.js 1.13.60. Do not edit directly. */
+/* Generated from userscript/v2ex-plus.user.js 1.13.62. Do not edit directly. */
 
 html.v2p-lite-prepaint,
 html.v2p-lite-prepaint body {
@@ -31,13 +31,9 @@ html.v2p-lite-prepaint #LogoMobile {
     --zidx-tabs: 10;
     --zidx-tools-card: 10;
     --zidx-reply-box: 99;
-    --v2p-reply-indent: 28px;
-    --v2p-reply-rail-offset: -12px;
-    --v2p-reply-content-inset: 12px;
     --v2p-reply-line-width: 2px;
     --v2p-reply-branch-radius: 8px;
     --v2p-reply-avatar-gap: 8px;
-    --v2p-reply-branch-y: 31px;
     --v2p-underline-offset: 0.5ex;
     --v2p-layout-column-gap: 25px;
     --v2p-layout-row-gap: 20px;
@@ -424,6 +420,11 @@ background-color: var(--v2p-color-bg-content);
 outline: none;
 }
 
+#reply-box:has(#reply-tab-preview[aria-selected="true"]) :is(.v2p-reply-wrap, .v2p-lite-emoji-trigger) {
+  display: none !important;
+}
+#reply-box #reply-preview-pane[hidden] { display: none !important; }
+#reply-box [role="tablist"]:has(#reply-tab-write),
 .v2p-lite-reply-tabs {
 display: inline-flex;
 align-items: center;
@@ -434,6 +435,7 @@ background-color: var(--v2p-color-bg-block);
 border-radius: 8px;
 }
 
+#reply-box :is(#reply-tab-write, #reply-tab-preview),
 .v2p-lite-reply-tab {
 cursor: pointer;
 min-width: 54px;
@@ -446,10 +448,12 @@ border: 0;
 border-radius: 6px;
 }
 
+#reply-box :is(#reply-tab-write, #reply-tab-preview):hover,
 .v2p-lite-reply-tab:hover {
 color: var(--v2p-color-foreground);
 }
 
+#reply-box :is(#reply-tab-write, #reply-tab-preview)[aria-selected="true"],
 .v2p-lite-reply-tab.is-active {
 color: var(--v2p-color-foreground);
 font-weight: 600;
@@ -457,6 +461,7 @@ background-color: var(--v2p-color-bg-content);
 box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
+#reply-box #reply-preview-pane,
 .v2p-lite-reply-preview {
 box-sizing: border-box;
 min-height: 120px;
@@ -2056,22 +2061,9 @@ padding-top: var(--v2p-topic-row-padding) !important;
 width: 30px;
 }
 
-#Main .box > .cell[id^="r"].v2p-reply-leaf .reply_content,
-#Main > .cell[id^="r"].v2p-reply-leaf .reply_content {
-padding-bottom: 0;
-}
-
 #Main .cell[id^="r"] {
 --bg-reply: var(--v2p-color-bg-content);
     background-color: var(--bg-reply);
-}
-
-#Main .cell[id^="r"].v2p-reply-last {
-border-bottom: none;
-}
-
-#Main .cell[id^="r"]:hover > table td:last-of-type .fr a {
-opacity: 1;
 }
 
 #Main .cell[id^="r"] .ago {
@@ -2081,7 +2073,7 @@ font-size: 12px;
 }
 
 #Main .cell[id^="r"] .reply_content {
-padding-bottom: 10px;
+    padding-bottom: 0;
     line-height: var(--v2p-reply-line-height);
 }
 
@@ -2098,77 +2090,74 @@ display: inline-block;
     margin-top:5px;
 }
 
-#Main .cell[id^="r"].v2p-indent {
---bg-reply: var(--v2p-color-bg-content);
-    position: relative;
-    margin: 0 0 0 var(--v2p-reply-indent);
-    padding: 12px 0 0 var(--v2p-reply-content-inset);
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
+/* Native grouped replies share one surface, including the side gutters. */
+#Main .reply-threads .reply-group {
+  background-color: var(--v2p-color-bg-input);
+  border-radius: 8px;
+}
+#Main .reply-group > .reply-group-item.cell[id^="r"] {
+  background-color: transparent;
+  overflow-wrap: anywhere;
+}
+#Main .reply-group > .reply-group-item.cell[id^="r"] + .reply-group-item {
+  border-top: 1px solid var(--v2p-color-border);
+}
+#Main .reply-group > .reply-group-item.cell[id^="r"] > table > tbody > tr > td:first-child,
+#Main .reply-group > .reply-group-item.cell[id^="r"] > table > tbody > tr > td:first-child .avatar {
+  width: 24px !important;
+  min-width: 24px;
+}
+#Main .reply-group > .reply-group-item.cell[id^="r"] > table > tbody > tr > td:first-child .avatar {
+  display: block;
+  height: 24px !important;
+  margin: 0;
+}
+#Main .reply-group > .reply-group-item.cell[id^="r"] > table > tbody > tr > td:nth-child(2) {
+  width: 10px;
 }
 
-#Main .cell[id^="r"].v2p-indent::before,
-#Main .cell[id^="r"].v2p-indent::after {
-content: "";
-    position: absolute;
-    left: var(--v2p-reply-rail-offset);
-    pointer-events: none;
+/* V2EX owns parentage, depth, collapse controls and pagination. Keep its
+   computed column positions and use the same sizes for the actual avatars. */
+#Main .reply-threads-d {
+  --tree-root: 40px;
+  --tree-avatar: 28px;
+  --tree-reach-root: 26px;
+  --tree-reach: 26px;
+  --tree-stroke: var(--v2p-reply-line-width);
+  --tree-curve: var(--v2p-reply-branch-radius);
+  --tree-line: var(--v2p-color-border-darker);
+  --tree-line-hot: var(--v2p-color-font-tertiary);
 }
-
-#Main .cell[id^="r"].v2p-indent::before {
-top: var(--v2p-reply-rail-start, 0px);
-    bottom: 0;
-    border-left: var(--v2p-reply-line-width) solid var(--v2p-color-border-darker);
+#Main .reply-threads-d > .cell[data-depth] {
+  --tree-top: 12px;
+  padding-top: var(--tree-top) !important;
+  padding-bottom: var(--tree-bottom) !important;
+  border-bottom: 0;
+  overflow-wrap: anywhere;
 }
-
-#Main .cell[id^="r"].v2p-indent::after {
-top: calc(var(--v2p-reply-branch-y) - var(--v2p-reply-branch-radius));
-    box-sizing: border-box;
-    width: var(--v2p-reply-branch-span, calc(var(--v2p-reply-content-inset) - var(--v2p-reply-rail-offset) - var(--v2p-reply-avatar-gap)));
-    height: calc(var(--v2p-reply-branch-radius) + var(--v2p-reply-line-width) / 2);
-    border-left: var(--v2p-reply-line-width) solid var(--v2p-color-border-darker);
-    border-bottom: var(--v2p-reply-line-width) solid var(--v2p-color-border-darker);
-    border-bottom-left-radius: var(--v2p-reply-branch-radius);
+#Main .reply-threads-d > .cell[data-depth] > table > tbody > tr > td:first-child,
+#Main .reply-threads-d > .cell[data-depth] > table > tbody > tr > td:first-child .avatar {
+  width: var(--tree-size) !important;
+  min-width: var(--tree-size);
+  max-width: var(--tree-size) !important;
 }
-
-#Main .cell[id^="r"].v2p-indent.v2p-reply-last::before {
-bottom: auto;
-    height: calc(var(--v2p-reply-branch-y) - var(--v2p-reply-branch-radius) - var(--v2p-reply-rail-start, 0px));
+#Main .reply-threads-d > .cell[data-depth] > table > tbody > tr > td:first-child .avatar {
+  display: block;
+  height: var(--tree-size) !important;
+  max-height: var(--tree-size) !important;
+  margin: 0;
 }
-
-/* Keep long conversations readable after six levels of visual indentation. */
-#Main .cell[data-v2p-reply-depth="6"] .cell[id^="r"].v2p-indent {
-margin-left: 0;
-    padding-left: 0;
+#Main .reply-threads-d .reply-toggle {
+  top: calc(var(--tree-top) + var(--tree-size) + var(--v2p-reply-avatar-gap));
 }
-
-#Main .cell[data-v2p-reply-depth="6"] .cell[id^="r"].v2p-indent::before,
-#Main .cell[data-v2p-reply-depth="6"] .cell[id^="r"].v2p-indent::after {
-display: none;
+#Main .reply-threads-d .reply-tree-join:not(.reply-tree-straight) {
+  width: calc(var(--tree-reach) - var(--v2p-reply-avatar-gap) + var(--tree-stroke) / 2);
 }
-
-#Main .cell[data-v2p-reply-depth="6"] .cell[id^="r"].v2p-indent > table .v2p-member-ref {
-display: inline;
+#Main .reply-threads-d .reply-tree-join.reply-tree-straight {
+  height: calc(var(--tree-top) - var(--v2p-reply-avatar-gap));
 }
-
-#Main .cell[id^="r"].v2p-indent > table:first-of-type td:first-of-type {
-width: 28px;
-}
-
-#Main .cell[id^="r"].v2p-indent > table:first-of-type td:first-of-type .avatar {
-width: 28px !important;
-    height: 28px !important;
-    border-radius: 4px;
-}
-
-#Main .cell[id^="r"].v2p-indent > table td:nth-child(2) {
-width: 10px;
-}
-
-#Main .cell[id^="r"].v2p-indent > table .reply_content {
-padding-bottom: 0;
-    overflow-wrap: anywhere;
+#Main .reply-threads-d :is(.reply-tree-join, .reply-tree-line, .reply-toggle) {
+  transform: translateX(calc(var(--tree-stroke) / -2));
 }
 
 #Main .cell[id^="r"] > table td:nth-of-type(2) {
@@ -2188,10 +2177,6 @@ text-decoration: none;
 user-select: none;
     position: relative;
     top: -3px;
-}
-
-#Main .cell[id^="r"] > table td:last-of-type .fr a {
-opacity: 0;
 }
 
 #Main .cell[id^="r"] > table td:last-of-type .fr + .sep3 {
@@ -2453,11 +2438,6 @@ font-size: 12px;
   vertical-align: -2px !important;
 }
 
-#Main .v2p-lite-reply-controls {
-display: inline-flex;
-    align-items: center;
-}
-
 #Main .v2p-lite-reply-action {
 position: relative;
     display: inline-flex;
@@ -2485,10 +2465,34 @@ display: block;
     opacity: 1;
 }
 
-#Main .v2p-lite-reply-action.v2p-thanked {
-color: var(--v2p-color-heart) !important;
-cursor: default;
-pointer-events: none;
+#Main .v2p-lite-reply-actions {
+  flex-shrink: 0;
+  gap: 4px;
+}
+#Main .v2p-lite-reply-actions .no {
+  top: 0;
+  padding: 0 4px;
+}
+#Main .v2p-lite-reply-actions .thank_area {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0;
+}
+#Main .v2p-lite-reply-actions .thank_area.thanked {
+  font-size: 12px;
+  color: var(--v2p-color-heart);
+}
+#Main .v2p-lite-reply-actions .v2p-lite-reply-action {
+  visibility: visible;
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  #Main .cell[id^="r"]:not(:hover):not(:focus-within) > table .v2p-lite-reply-actions :is(.v2p-lite-reply-action, .thank_area),
+  #Main .cell[id^="r"]:has(> .reply-group:is(:hover, :focus-within)) > table .v2p-lite-reply-actions :is(.v2p-lite-reply-action, .thank_area) {
+    opacity: 0;
+    pointer-events: none;
+  }
 }
 
 #Main .tab {
@@ -2657,6 +2661,7 @@ color: var(--v2p-color-foreground);
 border-color: var(--v2p-color-border-darker);
 }
 
+body .theme-switch,
 #Rightbar .v2p-native-theme-toggle-container,
 a.light-toggle[href*="/settings/night/toggle"] {
 display: none !important;
@@ -2848,20 +2853,8 @@ width: 10px !important;
     max-width: 15px !important;
 }
 
-.v2p-indent .v2p-member-ref {
-display: none;
-}
-
-.v2p-member-ref + br {
-display: none;
-}
-
-.v2p-member-ref + br + b {
-display: none;
-}
-
-.v2p-member-ref.v2p-member-ref-show {
-display: inline;
+#Main .reply-threads-d .reply-at.v2p-member-ref-show {
+  display: inline;
 }
 
 @media (max-width: 768px) {
@@ -2951,7 +2944,7 @@ display: inline;
     font-size: 21px;
   }
 
-  #Main .cell[id^="r"] {
+  #Main .cell[id^="r"]:not([data-depth]) {
     padding-right: 5px !important;
     padding-left: 5px !important;
   }
@@ -2962,46 +2955,14 @@ display: inline;
     line-height: var(--v2p-reading-line-height) !important;
   }
 
-  #Main {
-    --v2p-reply-indent: 20px;
-    --v2p-reply-rail-offset: -8px;
-    --v2p-reply-content-inset: 8px;
+  #Main .reply-threads-d {
+    --tree-pad: 5px;
+    --tree-root: 28px;
+    --tree-avatar: 24px;
+    --tree-reach-root: 18px;
+    --tree-reach: 18px;
     --v2p-reply-branch-radius: 6px;
-    --v2p-reply-branch-y: 29px;
   }
-
-  #Main .cell[id^="r"].v2p-indent {
-    padding-right: 0 !important;
-    padding-left: var(--v2p-reply-content-inset) !important;
-  }
-
-  #Main .cell[data-v2p-reply-depth="1"].v2p-indent {
-    margin-left: 28px;
-  }
-
-  #Main .cell[data-v2p-reply-depth="3"] .cell[id^="r"].v2p-indent {
-    margin-left: 0;
-    padding-left: 0 !important;
-  }
-
-  #Main .cell[data-v2p-reply-depth="3"] .cell[id^="r"].v2p-indent::before,
-  #Main .cell[data-v2p-reply-depth="3"] .cell[id^="r"].v2p-indent::after {
-    display: none;
-  }
-
-  #Main .cell[data-v2p-reply-depth="3"] .cell[id^="r"].v2p-indent > table .v2p-member-ref {
-    display: inline;
-  }
-
-  #Main .cell[id^="r"].v2p-indent > table:first-of-type td:first-of-type {
-    width: 24px !important;
-  }
-
-  #Main .cell[id^="r"].v2p-indent > table:first-of-type td:first-of-type .avatar {
-    width: 24px !important;
-    height: 24px !important;
-  }
-
 }
 
 /* V2EX serves a separate mobile template (#site-header and no native #Main).
@@ -3118,42 +3079,6 @@ html.v2p-mobile #Main .cell[id^="r"] > table > tbody > tr > td:first-child .avat
   margin: 0;
 }
 html.v2p-mobile #Main .reply_content { overflow-wrap: anywhere; }
-html.v2p-mobile #Main {
-  --v2p-reply-indent: 20px;
-  --v2p-reply-rail-offset: -8px;
-  --v2p-reply-content-inset: 8px;
-  --v2p-reply-branch-radius: 6px;
-  --v2p-reply-branch-y: 29px;
-}
-html.v2p-mobile #Main .cell[id^="r"].v2p-indent {
-  padding-right: 0 !important;
-  padding-left: var(--v2p-reply-content-inset) !important;
-}
-html.v2p-mobile #Main .cell[data-v2p-reply-depth="1"].v2p-indent {
-  margin-left: var(--v2p-reply-indent);
-}
-html.v2p-mobile #Main .cell[data-v2p-reply-depth="3"] .cell[id^="r"].v2p-indent {
-  margin-left: 0;
-  padding-left: 0 !important;
-}
-html.v2p-mobile #Main .cell[data-v2p-reply-depth="3"] .cell[id^="r"].v2p-indent::before,
-html.v2p-mobile #Main .cell[data-v2p-reply-depth="3"] .cell[id^="r"].v2p-indent::after {
-  display: none;
-}
-html.v2p-mobile #Main .cell[data-v2p-reply-depth="3"] .cell[id^="r"].v2p-indent > table .v2p-member-ref {
-  display: inline;
-}
-html.v2p-mobile #Main .cell[id^="r"].v2p-indent > table > tbody > tr > td:first-child {
-  width: 24px !important;
-  min-width: 24px;
-}
-html.v2p-mobile #Main .cell[id^="r"].v2p-indent > table > tbody > tr > td:first-child .avatar {
-  width: 24px !important;
-  height: 24px !important;
-  max-width: 24px !important;
-  max-height: 24px !important;
-  margin-top: 5px;
-}
 /* Reserve space for the floated topic author even when the title wraps. */
 html.v2p-mobile #Main .box:has(.topic_content) .header { display: flow-root; }
 html.v2p-mobile #Main .box:has(.topic_content) .header > .fr { margin: 0 0 8px 12px; width: 30px; }

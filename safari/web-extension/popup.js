@@ -16,14 +16,12 @@ const SETTINGS = {
   contentCardRadius: "v2p_content_card_radius",
   showReplyFloor: "v2p_show_reply_floor",
   showUploadPreview: "v2p_show_upload_preview",
-  nestedReplies: "v2p_nested_replies",
   emojiPicker: "v2p_emoji_picker",
   fixedSidebarTools: "v2p_fixed_sidebar_tools",
   expandReplyToolbar: "v2p_expand_reply_toolbar",
   nodeIcons: "v2p_node_icons",
   showAds: "v2p_show_ads",
 };
-const DEFAULT_R2_ENDPOINT = "https://upload-cloud.2smile.top/upload";
 const DISPLAY_SETTINGS_UPDATED = "v2p-display-settings-updated";
 
 const form = document.querySelector("#settings-form");
@@ -49,7 +47,6 @@ const replyLineHeight = document.querySelector("#reply-line-height");
 const contentCardRadius = document.querySelector("#content-card-radius");
 const showReplyFloor = document.querySelector("#show-reply-floor");
 const showUploadPreview = document.querySelector("#show-upload-preview");
-const nestedReplies = document.querySelector("#nested-replies");
 const emojiPicker = document.querySelector("#emoji-picker");
 const fixedSidebarTools = document.querySelector("#fixed-sidebar-tools");
 const expandReplyToolbar = document.querySelector("#expand-reply-toolbar");
@@ -95,7 +92,7 @@ deleteRemoteImage.addEventListener("change", () => void queueAutoSave());
 [...topicRowSpacingInputs, replyLineHeight, contentCardRadius, showReplyFloor, showUploadPreview].forEach((input) => {
   input.addEventListener("change", () => void queueAutoSave());
 });
-[nestedReplies, emojiPicker, fixedSidebarTools, expandReplyToolbar, nodeIcons, showAds].forEach((input) => {
+[emojiPicker, fixedSidebarTools, expandReplyToolbar, nodeIcons, showAds].forEach((input) => {
   input.addEventListener("change", () => void queueAutoSave());
 });
 resetNodeOrder.addEventListener("click", () => void restoreDefaultNodeOrder());
@@ -141,7 +138,7 @@ async function loadSettings() {
     const imageHost = values[SETTINGS.imageHost] === "r2" ? "r2" : "imgur";
     const selectedInput = providerInputs.find((input) => input.value === imageHost);
     if (selectedInput) selectedInput.checked = true;
-    r2Endpoint.value = values[SETTINGS.r2Endpoint] || DEFAULT_R2_ENDPOINT;
+    r2Endpoint.value = values[SETTINGS.r2Endpoint] || "";
     r2Token.value = values[SETTINGS.r2Token] || "";
     imgurClientId.value = values[SETTINGS.imgurClientId] || "";
     deleteRemoteImage.checked = values[SETTINGS.deleteRemoteImage] === true;
@@ -157,7 +154,6 @@ async function loadSettings() {
     contentCardRadius.value = normalizeContentCardRadius(values[SETTINGS.contentCardRadius]);
     showReplyFloor.checked = values[SETTINGS.showReplyFloor] !== false;
     showUploadPreview.checked = values[SETTINGS.showUploadPreview] !== false;
-    nestedReplies.checked = values[SETTINGS.nestedReplies] !== false;
     emojiPicker.checked = values[SETTINGS.emojiPicker] !== false;
     fixedSidebarTools.checked = values[SETTINGS.fixedSidebarTools] !== false;
     expandReplyToolbar.checked = values[SETTINGS.expandReplyToolbar] !== false;
@@ -235,7 +231,6 @@ async function saveSettings({ requestPermission = false } = {}) {
     [SETTINGS.contentCardRadius]: Number(normalizeContentCardRadius(contentCardRadius.value)),
     [SETTINGS.showReplyFloor]: showReplyFloor.checked,
     [SETTINGS.showUploadPreview]: showUploadPreview.checked,
-    [SETTINGS.nestedReplies]: nestedReplies.checked,
     [SETTINGS.emojiPicker]: emojiPicker.checked,
     [SETTINGS.fixedSidebarTools]: fixedSidebarTools.checked,
     [SETTINGS.expandReplyToolbar]: expandReplyToolbar.checked,
@@ -321,7 +316,6 @@ function normalizeContentCardRadius(value) {
 
 async function ensureEndpointPermission(endpoint, requestPermission = false) {
   const url = new URL(endpoint);
-  if (url.origin === new URL(DEFAULT_R2_ENDPOINT).origin) return;
 
   const permission = { origins: [`${url.origin}/*`] };
   if (await permissionsContains(permission)) return;

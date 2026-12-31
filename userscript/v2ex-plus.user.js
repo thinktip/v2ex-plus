@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         V2EX Plus
 // @namespace    https://v2ex.com/
-// @version      1.13.60
+// @version      1.13.62
 // @description  Lightweight V2EX layout, theme, navigation, reading, reply, and image tools.
 // @match        https://v2ex.com/*
 // @match        https://*.v2ex.com/*
@@ -55,7 +55,6 @@
   };
   const IMAGE_HOST_KEY = "v2p_image_host";
   const R2_UPLOAD_ENDPOINT_KEY = "v2p_r2_upload_endpoint";
-  const DEFAULT_R2_UPLOAD_ENDPOINT = "https://upload-cloud.2smile.top/upload";
   const R2_UPLOAD_TOKEN_KEY = "v2p_r2_upload_token";
   const DEFAULT_IMGUR_CLIENT_ID = "58ede46d11fb61e";
   const IMGUR_CLIENT_ID_KEY = "v2p_imgur_client_id";
@@ -70,7 +69,6 @@
   const CONTENT_CARD_RADIUS_KEY = "v2p_content_card_radius";
   const SHOW_REPLY_FLOOR_KEY = "v2p_show_reply_floor";
   const SHOW_UPLOAD_PREVIEW_KEY = "v2p_show_upload_preview";
-  const NESTED_REPLIES_KEY = "v2p_nested_replies";
   const EMOJI_PICKER_KEY = "v2p_emoji_picker";
   const FIXED_SIDEBAR_TOOLS_KEY = "v2p_fixed_sidebar_tools";
   const EXPAND_REPLY_TOOLBAR_KEY = "v2p_expand_reply_toolbar";
@@ -295,13 +293,9 @@ html.v2p-lite-prepaint #LogoMobile {
     --zidx-tabs: 10;
     --zidx-tools-card: 10;
     --zidx-reply-box: 99;
-    --v2p-reply-indent: 28px;
-    --v2p-reply-rail-offset: -12px;
-    --v2p-reply-content-inset: 12px;
     --v2p-reply-line-width: 2px;
     --v2p-reply-branch-radius: 8px;
     --v2p-reply-avatar-gap: 8px;
-    --v2p-reply-branch-y: 31px;
     --v2p-underline-offset: 0.5ex;
     --v2p-layout-column-gap: 25px;
     --v2p-layout-row-gap: 20px;
@@ -688,6 +682,11 @@ background-color: var(--v2p-color-bg-content);
 outline: none;
 }
 
+#reply-box:has(#reply-tab-preview[aria-selected="true"]) :is(.v2p-reply-wrap, .v2p-lite-emoji-trigger) {
+  display: none !important;
+}
+#reply-box #reply-preview-pane[hidden] { display: none !important; }
+#reply-box [role="tablist"]:has(#reply-tab-write),
 .v2p-lite-reply-tabs {
 display: inline-flex;
 align-items: center;
@@ -698,6 +697,7 @@ background-color: var(--v2p-color-bg-block);
 border-radius: 8px;
 }
 
+#reply-box :is(#reply-tab-write, #reply-tab-preview),
 .v2p-lite-reply-tab {
 cursor: pointer;
 min-width: 54px;
@@ -710,10 +710,12 @@ border: 0;
 border-radius: 6px;
 }
 
+#reply-box :is(#reply-tab-write, #reply-tab-preview):hover,
 .v2p-lite-reply-tab:hover {
 color: var(--v2p-color-foreground);
 }
 
+#reply-box :is(#reply-tab-write, #reply-tab-preview)[aria-selected="true"],
 .v2p-lite-reply-tab.is-active {
 color: var(--v2p-color-foreground);
 font-weight: 600;
@@ -721,6 +723,7 @@ background-color: var(--v2p-color-bg-content);
 box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
+#reply-box #reply-preview-pane,
 .v2p-lite-reply-preview {
 box-sizing: border-box;
 min-height: 120px;
@@ -2320,22 +2323,9 @@ padding-top: var(--v2p-topic-row-padding) !important;
 width: 30px;
 }
 
-#Main .box > .cell[id^="r"].v2p-reply-leaf .reply_content,
-#Main > .cell[id^="r"].v2p-reply-leaf .reply_content {
-padding-bottom: 0;
-}
-
 #Main .cell[id^="r"] {
 --bg-reply: var(--v2p-color-bg-content);
     background-color: var(--bg-reply);
-}
-
-#Main .cell[id^="r"].v2p-reply-last {
-border-bottom: none;
-}
-
-#Main .cell[id^="r"]:hover > table td:last-of-type .fr a {
-opacity: 1;
 }
 
 #Main .cell[id^="r"] .ago {
@@ -2345,7 +2335,7 @@ font-size: 12px;
 }
 
 #Main .cell[id^="r"] .reply_content {
-padding-bottom: 10px;
+    padding-bottom: 0;
     line-height: var(--v2p-reply-line-height);
 }
 
@@ -2362,77 +2352,74 @@ display: inline-block;
     margin-top:5px;
 }
 
-#Main .cell[id^="r"].v2p-indent {
---bg-reply: var(--v2p-color-bg-content);
-    position: relative;
-    margin: 0 0 0 var(--v2p-reply-indent);
-    padding: 12px 0 0 var(--v2p-reply-content-inset);
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
+/* Native grouped replies share one surface, including the side gutters. */
+#Main .reply-threads .reply-group {
+  background-color: var(--v2p-color-bg-input);
+  border-radius: 8px;
+}
+#Main .reply-group > .reply-group-item.cell[id^="r"] {
+  background-color: transparent;
+  overflow-wrap: anywhere;
+}
+#Main .reply-group > .reply-group-item.cell[id^="r"] + .reply-group-item {
+  border-top: 1px solid var(--v2p-color-border);
+}
+#Main .reply-group > .reply-group-item.cell[id^="r"] > table > tbody > tr > td:first-child,
+#Main .reply-group > .reply-group-item.cell[id^="r"] > table > tbody > tr > td:first-child .avatar {
+  width: 24px !important;
+  min-width: 24px;
+}
+#Main .reply-group > .reply-group-item.cell[id^="r"] > table > tbody > tr > td:first-child .avatar {
+  display: block;
+  height: 24px !important;
+  margin: 0;
+}
+#Main .reply-group > .reply-group-item.cell[id^="r"] > table > tbody > tr > td:nth-child(2) {
+  width: 10px;
 }
 
-#Main .cell[id^="r"].v2p-indent::before,
-#Main .cell[id^="r"].v2p-indent::after {
-content: "";
-    position: absolute;
-    left: var(--v2p-reply-rail-offset);
-    pointer-events: none;
+/* V2EX owns parentage, depth, collapse controls and pagination. Keep its
+   computed column positions and use the same sizes for the actual avatars. */
+#Main .reply-threads-d {
+  --tree-root: 40px;
+  --tree-avatar: 28px;
+  --tree-reach-root: 26px;
+  --tree-reach: 26px;
+  --tree-stroke: var(--v2p-reply-line-width);
+  --tree-curve: var(--v2p-reply-branch-radius);
+  --tree-line: var(--v2p-color-border-darker);
+  --tree-line-hot: var(--v2p-color-font-tertiary);
 }
-
-#Main .cell[id^="r"].v2p-indent::before {
-top: var(--v2p-reply-rail-start, 0px);
-    bottom: 0;
-    border-left: var(--v2p-reply-line-width) solid var(--v2p-color-border-darker);
+#Main .reply-threads-d > .cell[data-depth] {
+  --tree-top: 12px;
+  padding-top: var(--tree-top) !important;
+  padding-bottom: var(--tree-bottom) !important;
+  border-bottom: 0;
+  overflow-wrap: anywhere;
 }
-
-#Main .cell[id^="r"].v2p-indent::after {
-top: calc(var(--v2p-reply-branch-y) - var(--v2p-reply-branch-radius));
-    box-sizing: border-box;
-    width: var(--v2p-reply-branch-span, calc(var(--v2p-reply-content-inset) - var(--v2p-reply-rail-offset) - var(--v2p-reply-avatar-gap)));
-    height: calc(var(--v2p-reply-branch-radius) + var(--v2p-reply-line-width) / 2);
-    border-left: var(--v2p-reply-line-width) solid var(--v2p-color-border-darker);
-    border-bottom: var(--v2p-reply-line-width) solid var(--v2p-color-border-darker);
-    border-bottom-left-radius: var(--v2p-reply-branch-radius);
+#Main .reply-threads-d > .cell[data-depth] > table > tbody > tr > td:first-child,
+#Main .reply-threads-d > .cell[data-depth] > table > tbody > tr > td:first-child .avatar {
+  width: var(--tree-size) !important;
+  min-width: var(--tree-size);
+  max-width: var(--tree-size) !important;
 }
-
-#Main .cell[id^="r"].v2p-indent.v2p-reply-last::before {
-bottom: auto;
-    height: calc(var(--v2p-reply-branch-y) - var(--v2p-reply-branch-radius) - var(--v2p-reply-rail-start, 0px));
+#Main .reply-threads-d > .cell[data-depth] > table > tbody > tr > td:first-child .avatar {
+  display: block;
+  height: var(--tree-size) !important;
+  max-height: var(--tree-size) !important;
+  margin: 0;
 }
-
-/* Keep long conversations readable after six levels of visual indentation. */
-#Main .cell[data-v2p-reply-depth="6"] .cell[id^="r"].v2p-indent {
-margin-left: 0;
-    padding-left: 0;
+#Main .reply-threads-d .reply-toggle {
+  top: calc(var(--tree-top) + var(--tree-size) + var(--v2p-reply-avatar-gap));
 }
-
-#Main .cell[data-v2p-reply-depth="6"] .cell[id^="r"].v2p-indent::before,
-#Main .cell[data-v2p-reply-depth="6"] .cell[id^="r"].v2p-indent::after {
-display: none;
+#Main .reply-threads-d .reply-tree-join:not(.reply-tree-straight) {
+  width: calc(var(--tree-reach) - var(--v2p-reply-avatar-gap) + var(--tree-stroke) / 2);
 }
-
-#Main .cell[data-v2p-reply-depth="6"] .cell[id^="r"].v2p-indent > table .v2p-member-ref {
-display: inline;
+#Main .reply-threads-d .reply-tree-join.reply-tree-straight {
+  height: calc(var(--tree-top) - var(--v2p-reply-avatar-gap));
 }
-
-#Main .cell[id^="r"].v2p-indent > table:first-of-type td:first-of-type {
-width: 28px;
-}
-
-#Main .cell[id^="r"].v2p-indent > table:first-of-type td:first-of-type .avatar {
-width: 28px !important;
-    height: 28px !important;
-    border-radius: 4px;
-}
-
-#Main .cell[id^="r"].v2p-indent > table td:nth-child(2) {
-width: 10px;
-}
-
-#Main .cell[id^="r"].v2p-indent > table .reply_content {
-padding-bottom: 0;
-    overflow-wrap: anywhere;
+#Main .reply-threads-d :is(.reply-tree-join, .reply-tree-line, .reply-toggle) {
+  transform: translateX(calc(var(--tree-stroke) / -2));
 }
 
 #Main .cell[id^="r"] > table td:nth-of-type(2) {
@@ -2452,10 +2439,6 @@ text-decoration: none;
 user-select: none;
     position: relative;
     top: -3px;
-}
-
-#Main .cell[id^="r"] > table td:last-of-type .fr a {
-opacity: 0;
 }
 
 #Main .cell[id^="r"] > table td:last-of-type .fr + .sep3 {
@@ -2717,11 +2700,6 @@ font-size: 12px;
   vertical-align: -2px !important;
 }
 
-#Main .v2p-lite-reply-controls {
-display: inline-flex;
-    align-items: center;
-}
-
 #Main .v2p-lite-reply-action {
 position: relative;
     display: inline-flex;
@@ -2749,10 +2727,34 @@ display: block;
     opacity: 1;
 }
 
-#Main .v2p-lite-reply-action.v2p-thanked {
-color: var(--v2p-color-heart) !important;
-cursor: default;
-pointer-events: none;
+#Main .v2p-lite-reply-actions {
+  flex-shrink: 0;
+  gap: 4px;
+}
+#Main .v2p-lite-reply-actions .no {
+  top: 0;
+  padding: 0 4px;
+}
+#Main .v2p-lite-reply-actions .thank_area {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0;
+}
+#Main .v2p-lite-reply-actions .thank_area.thanked {
+  font-size: 12px;
+  color: var(--v2p-color-heart);
+}
+#Main .v2p-lite-reply-actions .v2p-lite-reply-action {
+  visibility: visible;
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  #Main .cell[id^="r"]:not(:hover):not(:focus-within) > table .v2p-lite-reply-actions :is(.v2p-lite-reply-action, .thank_area),
+  #Main .cell[id^="r"]:has(> .reply-group:is(:hover, :focus-within)) > table .v2p-lite-reply-actions :is(.v2p-lite-reply-action, .thank_area) {
+    opacity: 0;
+    pointer-events: none;
+  }
 }
 
 #Main .tab {
@@ -2921,6 +2923,7 @@ color: var(--v2p-color-foreground);
 border-color: var(--v2p-color-border-darker);
 }
 
+body .theme-switch,
 #Rightbar .v2p-native-theme-toggle-container,
 a.light-toggle[href*="/settings/night/toggle"] {
 display: none !important;
@@ -3112,20 +3115,8 @@ width: 10px !important;
     max-width: 15px !important;
 }
 
-.v2p-indent .v2p-member-ref {
-display: none;
-}
-
-.v2p-member-ref + br {
-display: none;
-}
-
-.v2p-member-ref + br + b {
-display: none;
-}
-
-.v2p-member-ref.v2p-member-ref-show {
-display: inline;
+#Main .reply-threads-d .reply-at.v2p-member-ref-show {
+  display: inline;
 }
 
 @media (max-width: 768px) {
@@ -3215,7 +3206,7 @@ display: inline;
     font-size: 21px;
   }
 
-  #Main .cell[id^="r"] {
+  #Main .cell[id^="r"]:not([data-depth]) {
     padding-right: 5px !important;
     padding-left: 5px !important;
   }
@@ -3226,46 +3217,14 @@ display: inline;
     line-height: var(--v2p-reading-line-height) !important;
   }
 
-  #Main {
-    --v2p-reply-indent: 20px;
-    --v2p-reply-rail-offset: -8px;
-    --v2p-reply-content-inset: 8px;
+  #Main .reply-threads-d {
+    --tree-pad: 5px;
+    --tree-root: 28px;
+    --tree-avatar: 24px;
+    --tree-reach-root: 18px;
+    --tree-reach: 18px;
     --v2p-reply-branch-radius: 6px;
-    --v2p-reply-branch-y: 29px;
   }
-
-  #Main .cell[id^="r"].v2p-indent {
-    padding-right: 0 !important;
-    padding-left: var(--v2p-reply-content-inset) !important;
-  }
-
-  #Main .cell[data-v2p-reply-depth="1"].v2p-indent {
-    margin-left: 28px;
-  }
-
-  #Main .cell[data-v2p-reply-depth="3"] .cell[id^="r"].v2p-indent {
-    margin-left: 0;
-    padding-left: 0 !important;
-  }
-
-  #Main .cell[data-v2p-reply-depth="3"] .cell[id^="r"].v2p-indent::before,
-  #Main .cell[data-v2p-reply-depth="3"] .cell[id^="r"].v2p-indent::after {
-    display: none;
-  }
-
-  #Main .cell[data-v2p-reply-depth="3"] .cell[id^="r"].v2p-indent > table .v2p-member-ref {
-    display: inline;
-  }
-
-  #Main .cell[id^="r"].v2p-indent > table:first-of-type td:first-of-type {
-    width: 24px !important;
-  }
-
-  #Main .cell[id^="r"].v2p-indent > table:first-of-type td:first-of-type .avatar {
-    width: 24px !important;
-    height: 24px !important;
-  }
-
 }
 
 /* V2EX serves a separate mobile template (#site-header and no native #Main).
@@ -3382,42 +3341,6 @@ html.v2p-mobile #Main .cell[id^="r"] > table > tbody > tr > td:first-child .avat
   margin: 0;
 }
 html.v2p-mobile #Main .reply_content { overflow-wrap: anywhere; }
-html.v2p-mobile #Main {
-  --v2p-reply-indent: 20px;
-  --v2p-reply-rail-offset: -8px;
-  --v2p-reply-content-inset: 8px;
-  --v2p-reply-branch-radius: 6px;
-  --v2p-reply-branch-y: 29px;
-}
-html.v2p-mobile #Main .cell[id^="r"].v2p-indent {
-  padding-right: 0 !important;
-  padding-left: var(--v2p-reply-content-inset) !important;
-}
-html.v2p-mobile #Main .cell[data-v2p-reply-depth="1"].v2p-indent {
-  margin-left: var(--v2p-reply-indent);
-}
-html.v2p-mobile #Main .cell[data-v2p-reply-depth="3"] .cell[id^="r"].v2p-indent {
-  margin-left: 0;
-  padding-left: 0 !important;
-}
-html.v2p-mobile #Main .cell[data-v2p-reply-depth="3"] .cell[id^="r"].v2p-indent::before,
-html.v2p-mobile #Main .cell[data-v2p-reply-depth="3"] .cell[id^="r"].v2p-indent::after {
-  display: none;
-}
-html.v2p-mobile #Main .cell[data-v2p-reply-depth="3"] .cell[id^="r"].v2p-indent > table .v2p-member-ref {
-  display: inline;
-}
-html.v2p-mobile #Main .cell[id^="r"].v2p-indent > table > tbody > tr > td:first-child {
-  width: 24px !important;
-  min-width: 24px;
-}
-html.v2p-mobile #Main .cell[id^="r"].v2p-indent > table > tbody > tr > td:first-child .avatar {
-  width: 24px !important;
-  height: 24px !important;
-  max-width: 24px !important;
-  max-height: 24px !important;
-  margin-top: 5px;
-}
 /* Reserve space for the floated topic author even when the title wraps. */
 html.v2p-mobile #Main .box:has(.topic_content) .header { display: flow-root; }
 html.v2p-mobile #Main .box:has(.topic_content) .header > .fr { margin: 0 0 8px 12px; width: 30px; }
@@ -4235,17 +4158,10 @@ html.v2p-theme-dark-default #Rightbar .v2p-lite-member-shortcut-chat:hover {
   let settingsSnapshot = null;
   let settingsLoad = null;
   let settingsRevision = 0;
-  let appliedDisplaySettings = {};
 
   let bootObserver = null;
   let bootSyncScheduled = false;
   let pageInitialized = false;
-  let nestedReplyApplied = false;
-  let nestedReplyRoot = null;
-  let nestedReplyAnchor = null;
-  let nestedReplyOrder = [];
-  let nestedReplyGeometryObserver = null;
-  let nestedReplyGeometryFrame = null;
   let emojiPickerEnabled = true;
   let replySubmitShortcutBound = false;
   let editorImageUploadObserver = null;
@@ -4479,6 +4395,7 @@ html.v2p-theme-dark-default #Rightbar .v2p-lite-member-shortcut-chat:hover {
   }
 
   function syncNativeNight(mode) {
+    if (docEl.hasAttribute("data-site-theme")) return Promise.resolve();
     const target = resolveMode(mode) === "dark" ? 1 : 0;
 
     nativeNightSyncQueue = nativeNightSyncQueue
@@ -5329,131 +5246,23 @@ html.v2p-theme-dark-default #Rightbar .v2p-lite-member-shortcut-chat:hover {
     getCommentCells().forEach((cell) => {
       const table = getDirectTable(cell);
       const contentCell = table && getContentCell(table);
-      const actions = contentCell
-        ? Array.from(contentCell.children).find((child) => child.classList && child.classList.contains("fr"))
-        : null;
+      const header = contentCell?.querySelector(":scope > .flex-one-row, :scope > .fr");
+      const actions = header?.querySelector(".no")?.parentElement
+        || header?.querySelector('[onclick*="replyOne"]')?.parentElement;
       if (!actions) return;
-      if (actions.dataset.v2pLiteReplyActionsReady === "1") return;
-      const floorNumber = Array.from(actions.children).find(
-        (child) => child.classList && child.classList.contains("no"),
-      );
-
-      let rowChanged = false;
-      let controls = Array.from(actions.children).find(
-        (child) => child.classList && child.classList.contains("v2p-lite-reply-controls"),
-      );
-      if (!controls) {
-        controls = document.createElement("span");
-        controls.className = "v2p-lite-reply-controls";
-        rowChanged = true;
-      }
-
-      const thankArea = Array.from(actions.children).find(
-        (child) => child.classList && child.classList.contains("thank_area"),
-      );
-
-      if (thankArea) {
-        const directElements = Array.from(thankArea.children);
-        const nativeThankControls = directElements.filter(
-          (child) => child.classList && child.classList.contains("thank"),
-        );
-        const actionLinks = directElements.filter((child) => child.matches("a, button"));
-        const hideControl = nativeThankControls[0] || actionLinks.find((control) => {
-          const onclick = control.getAttribute("onclick") || "";
-          return onclick.includes("hideReply") || (control.textContent || "").trim().includes("隐藏");
-        });
-        const thankControl = nativeThankControls[1] || actionLinks.find((control) => {
-          const onclick = control.getAttribute("onclick") || "";
-          return onclick.includes("thankReply") || !!control.querySelector('img[src*="heart_neue.png"]');
-        });
-
-        if (hideControl) {
-          hideControl.classList.remove("thank");
-          rowChanged = setIcon(hideControl, "hide", "隐藏回复") || rowChanged;
-          controls.appendChild(hideControl);
-        }
-        if (thankControl) {
-          thankControl.classList.remove("thank");
-          rowChanged = setIcon(thankControl, "thank", "感谢回复") || rowChanged;
-          bindThankFeedback(thankControl);
-          controls.appendChild(thankControl);
-        }
-
-        const existingThankedIcon = thankArea.querySelector(
-          ".v2p-lite-reply-action-thank.v2p-thanked",
-        );
-        if (thankArea.classList.contains("thanked") && !thankControl && !existingThankedIcon) {
-          const thankedIcon = document.createElement("span");
-          thankedIcon.className = "v2p-thanked";
-          rowChanged = setIcon(thankedIcon, "thank", "已感谢") || rowChanged;
-          controls.appendChild(thankedIcon);
-        }
-
-        thankArea.remove();
-      }
-
-      const replyImage = actions.querySelector('img[src*="reply_neue.png"]');
-      const replyLink = replyImage
-        ? replyImage.closest("a")
-        : Array.from(actions.querySelectorAll("a")).find((link) =>
-            (link.getAttribute("onclick") || "").includes("replyOne"),
-          );
-      bindReplyFloorReference(replyLink, floorNumber);
-      rowChanged = setIcon(replyLink, "reply", "回复") || rowChanged;
-      if (replyLink && replyLink.parentNode !== controls) {
-        controls.appendChild(replyLink);
-        rowChanged = true;
-      }
-
-      if (rowChanged) {
-        actions.replaceChildren(controls);
-        if (floorNumber) actions.appendChild(floorNumber);
-        actions.classList.add("v2p-lite-reply-actions");
-      }
-      actions.dataset.v2pLiteReplyActionsReady = "1";
-      changed = rowChanged || changed;
+      // Keep the original controls, handlers and thank_area ID. V2EX updates
+      // the thank state only after confirmation and a successful request.
+      const hide = actions.querySelector('[onclick*="ignoreReply"], [onclick*="hideReply"]');
+      const thank = actions.querySelector('[onclick*="thankReply"]');
+      const reply = actions.querySelector('[onclick*="replyOne"], a:has(img[src*="reply_neue"])');
+      if (!hide && !thank && !reply) return;
+      actions.classList.add("v2p-lite-reply-actions");
+      changed = setIcon(hide, "hide", "隐藏回复") || changed;
+      changed = setIcon(thank, "thank", "感谢回复") || changed;
+      changed = setIcon(reply, "reply", "回复") || changed;
     });
 
     return changed;
-  }
-
-  function bindThankFeedback(thankControl) {
-    if (!thankControl || thankControl.dataset.v2pLiteThankBound === "1") return;
-
-    thankControl.dataset.v2pLiteThankBound = "1";
-    thankControl.addEventListener(
-      "click",
-      () => {
-        thankControl.classList.add("v2p-thanked");
-        thankControl.title = "已感谢";
-        thankControl.setAttribute("aria-label", "已感谢");
-        thankControl.setAttribute("aria-pressed", "true");
-      },
-      { once: true },
-    );
-  }
-
-  function bindReplyFloorReference(replyLink, floorNumber) {
-    if (!replyLink || !floorNumber || replyLink.dataset.v2pLiteFloorBound === "1") return;
-
-    const floorMatch = (floorNumber.textContent || "").match(/\d+/);
-    if (!floorMatch) return;
-
-    const floor = floorMatch[0];
-    replyLink.dataset.v2pLiteFloorBound = "1";
-    replyLink.addEventListener("click", () => {
-      queueMicrotask(() => {
-        const textarea = document.querySelector("#reply_content");
-        if (!(textarea instanceof HTMLTextAreaElement)) return;
-
-        const cursor = textarea.selectionStart;
-        const valueBeforeCursor = textarea.value.slice(0, cursor);
-        const floorAtCursor = new RegExp("(?:^|\\s)#" + floor + "\\s*$");
-        if (floorAtCursor.test(valueBeforeCursor)) return;
-
-        insertTextToTextarea(textarea, "#" + floor + " ");
-      });
-    });
   }
 
   function initImageUpload() {
@@ -5514,6 +5323,11 @@ html.v2p-theme-dark-default #Rightbar .v2p-lite-member-shortcut-chat:hover {
     );
     if (!submitter) return false;
 
+    // Native preview and AJAX posting keep a reference to this submitter.
+    if (submitter.tagName === "INPUT" && document.getElementById("reply-tab-write")) {
+      submitter.classList.add("v2p-lite-reply-submit");
+      return true;
+    }
     if (submitter.tagName === "INPUT") {
       const input = submitter;
       const button = document.createElement("button");
@@ -5603,6 +5417,17 @@ html.v2p-theme-dark-default #Rightbar .v2p-lite-member-shortcut-chat:hover {
     ]);
 
     if (autoFoldReplies) initLongReplyFolding();
+    // AJAX replies replace the list contents without reloading the page.
+    const list = document.querySelector("#Main .reply-threads");
+    if (list) {
+      new MutationObserver((records) => {
+        if (!records.some(({ addedNodes }) => Array.from(addedNodes).some(
+          (node) => node.matches?.(".cell[data-reply-id], .reply-threads"),
+        ))) return;
+        initReplyActionIcons();
+        if (autoFoldReplies) initLongReplyFolding();
+      }).observe(list.parentElement, { childList: true, subtree: true });
+    }
     if (replyPreview) initReplyPreview();
     if (autoJumpReplies) initPaginationReplyJump();
   }
@@ -5657,6 +5482,8 @@ html.v2p-theme-dark-default #Rightbar .v2p-lite-member-shortcut-chat:hover {
   }
 
   function initReplyPreview() {
+    if (document.getElementById("reply-tab-write") && document.getElementById("reply-tab-preview")
+        && document.getElementById("reply-preview-pane")) return false;
     const textarea = document.querySelector("#reply_content");
     const form = textarea && textarea.form;
     const wrapper = textarea && textarea.closest(".v2p-reply-wrap");
@@ -6204,24 +6031,33 @@ html.v2p-theme-dark-default #Rightbar .v2p-lite-member-shortcut-chat:hover {
       imgInput.click();
     });
 
-    pasteTarget.addEventListener("paste", (event) => {
-      const file = getImageFileFromClipboard(event);
-      if (!file) return;
-      event.preventDefault();
-      void handleUpload(file);
-    });
+    bindImageTransfers(wrapper, pasteTarget, handleUpload);
+  }
 
-    wrapper.addEventListener("dragover", (event) => {
-      const types = event.dataTransfer && event.dataTransfer.types;
-      if (types && Array.from(types).includes("Files")) event.preventDefault();
-    });
-
-    wrapper.addEventListener("drop", (event) => {
-      const file = getImageFileFromDataTransfer(event);
-      if (!file) return;
+  function bindImageTransfers(wrapper, pasteTarget, handleUpload) {
+    const zone = wrapper.closest("#reply-box") || wrapper;
+    const accept = (event, file) => {
+      if (!isImageFile(file)) return;
+      // Claim only images handled by our configured host, before the site's
+      // bubbling upload listener. Plain text still reaches the editor.
       event.preventDefault();
+      event.stopImmediatePropagation();
+      zone.classList.remove("dnd-over");
       void handleUpload(file);
-    });
+    };
+    zone.addEventListener("paste", (event) => {
+      if (pasteTarget.contains(event.target)) accept(event, getImageFileFromClipboard(event));
+    }, true);
+    // A consumed drop cannot balance the native dragenter counter.
+    zone.addEventListener("dragenter", (event) => {
+      if (Array.from(event.dataTransfer?.items || []).some((item) => item.type.startsWith("image/"))) {
+        event.stopImmediatePropagation();
+      }
+    }, true);
+    zone.addEventListener("dragover", (event) => {
+      if (Array.from(event.dataTransfer?.types || []).includes("Files")) event.preventDefault();
+    }, true);
+    zone.addEventListener("drop", (event) => accept(event, getImageFileFromDataTransfer(event)), true);
   }
 
   function addImageUploadPreview(previewList, originalFile, preparedImage, uploadResult, removeText) {
@@ -6729,6 +6565,12 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   }
 
   async function uploadImageToR2(file, settings) {
+    const endpoint = String(settings[R2_UPLOAD_ENDPOINT_KEY] || "").trim();
+    try {
+      if (new URL(endpoint).protocol !== "https:") throw new Error("HTTPS required");
+    } catch {
+      throw createImageUploadError("Missing or invalid R2 endpoint", "请先在插件设置中填写 R2 的 HTTPS 上传地址。");
+    }
     let token = String(settings[R2_UPLOAD_TOKEN_KEY] || "").trim();
     if (!token) {
       token = isExtensionRuntime()
@@ -6744,8 +6586,6 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       }
       await writeR2UploadToken(token);
     }
-
-    const endpoint = String(settings[R2_UPLOAD_ENDPOINT_KEY] || DEFAULT_R2_UPLOAD_ENDPOINT).trim();
 
     const formData = new FormData();
     formData.append("image", file);
@@ -6917,7 +6757,6 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       contentCardRadius,
       showReplyFloor,
       showUploadPreview,
-      nestedReplies,
       emojiPicker,
       fixedSidebarTools,
       expandReplyToolbar,
@@ -6929,7 +6768,6 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       readUploadSetting(CONTENT_CARD_RADIUS_KEY, "18"),
       readBooleanSetting(SHOW_REPLY_FLOOR_KEY, true),
       readBooleanSetting(SHOW_UPLOAD_PREVIEW_KEY, true),
-      readBooleanSetting(NESTED_REPLIES_KEY, true),
       readBooleanSetting(EMOJI_PICKER_KEY, true),
       readBooleanSetting(FIXED_SIDEBAR_TOOLS_KEY, true),
       readBooleanSetting(EXPAND_REPLY_TOOLBAR_KEY, true),
@@ -6944,7 +6782,6 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       contentCardRadius,
       showReplyFloor,
       showUploadPreview,
-      nestedReplies,
       emojiPicker,
       fixedSidebarTools,
       expandReplyToolbar,
@@ -6959,7 +6796,6 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     contentCardRadius,
     showReplyFloor,
     showUploadPreview,
-    nestedReplies,
     emojiPicker,
     fixedSidebarTools,
     expandReplyToolbar,
@@ -6985,7 +6821,6 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     docEl.style.setProperty("--v2p-box-radius", normalizedRadius + "px");
     docEl.classList.toggle("v2p-hide-reply-floor", !showReplyFloor);
     docEl.classList.toggle("v2p-hide-upload-preview", !showUploadPreview);
-    docEl.classList.toggle("v2p-disable-nested-replies", !nestedReplies);
     docEl.classList.toggle("v2p-hide-emoji-picker", !emojiPicker);
     docEl.classList.toggle("v2p-unpin-topic-card", !fixedSidebarTools);
     docEl.classList.toggle("v2p-expand-reply-toolbar", Boolean(expandReplyToolbar));
@@ -6998,14 +6833,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       defaultReplyToolbarExpanded = shouldExpandReplyToolbar;
       setTopicToolsExpanded(shouldExpandReplyToolbar);
     }
-    if (pageInitialized) {
-      if (emojiPickerEnabled) initEmojiPicker();
-      if (appliedDisplaySettings.nestedReplies !== nestedReplies || (nestedReplies !== false && !nestedReplyApplied)) {
-        if (nestedReplies === false) flattenNestedReplies();
-        else initNestedReplies();
-      }
-      appliedDisplaySettings = { nestedReplies };
-    }
+    if (pageInitialized && emojiPickerEnabled) initEmojiPicker();
   }
 
   function bindDisplaySettingChanges() {
@@ -7017,7 +6845,6 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       CONTENT_CARD_RADIUS_KEY,
       SHOW_REPLY_FLOOR_KEY,
       SHOW_UPLOAD_PREVIEW_KEY,
-      NESTED_REPLIES_KEY,
       EMOJI_PICKER_KEY,
       FIXED_SIDEBAR_TOOLS_KEY,
       EXPAND_REPLY_TOOLBAR_KEY,
@@ -7141,9 +6968,8 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
   function getImageFileFromClipboard(event) {
     const items = event.clipboardData && event.clipboardData.items;
-    if (!items) return null;
-    const imageItem = Array.from(items).find((item) => item.type && item.type.indexOf("image/") === 0);
-    return imageItem ? imageItem.getAsFile() : null;
+    const imageItem = Array.from(items || []).find((item) => item.type?.startsWith("image/"));
+    return imageItem?.getAsFile() || Array.from(event.clipboardData?.files || []).find(isImageFile) || null;
   }
 
   function getImageFileFromDataTransfer(event) {
@@ -7153,6 +6979,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
   }
 
   function insertTextToTextarea(textarea, text) {
+    textarea.dispatchEvent(new Event("reply-write"));
     const value = textarea.value || "";
     const start = typeof textarea.selectionStart === "number" ? textarea.selectionStart : value.length;
     const end = typeof textarea.selectionEnd === "number" ? textarea.selectionEnd : start;
@@ -7302,7 +7129,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       "用户名",
       '<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>',
       () => {
-        const refs = Array.from(document.querySelectorAll("#Main .v2p-member-ref"));
+        const refs = Array.from(document.querySelectorAll("#Main .reply-threads-d .reply-at"));
         if (refs.length === 0) {
           showLiteToast("本页没有隐藏的 @ 用户名");
           return;
@@ -8187,234 +8014,11 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     }
   }
 
-  function initNestedReplies() {
-    if (nestedReplyApplied || !/^\/t\/\d+/.test(window.location.pathname)) return;
-
-    const cells = getCommentCells();
-    if (cells.length === 0) return;
-    if (nestedReplyOrder.length === 0) {
-      nestedReplyOrder = cells.slice();
-      nestedReplyRoot = cells[0].parentElement;
-      nestedReplyAnchor = cells[cells.length - 1].nextSibling;
-    }
-    document.querySelectorAll("#Main .v2p-member-ref").forEach((ref) => {
-      ref.classList.remove("v2p-member-ref-show");
-    });
-
-    const commentDataList = cells.map((cell, index) => getCommentData(cell, index));
-    const commentIndexByMemberFloor = new Map();
-    const lastCommentIndexByMember = new Map();
-
-    commentDataList.forEach((comment) => {
-      if (comment && comment.memberName && comment.floor) {
-        const key = comment.memberName + "\u0000" + comment.floor;
-        if (!commentIndexByMemberFloor.has(key)) {
-          commentIndexByMemberFloor.set(key, comment.index);
-        }
-      }
-      if (comment && comment.refMemberNames && comment.refMemberNames.length === 1) {
-        hideSingleMemberRef(comment.contentEl, comment.refMemberNames[0]);
-      }
-    });
-
-    cells.forEach((cell, index) => {
-      const currentComment = commentDataList[index];
-      if (!currentComment) return;
-
-      const refMemberNames = currentComment.refMemberNames || [];
-      const moreThanOneRefMember = refMemberNames.length > 1;
-      const refNames = moreThanOneRefMember ? refMemberNames.slice().reverse() : refMemberNames;
-      const refFloors = currentComment.refFloors || [];
-      const firstRefFloor = moreThanOneRefMember ? refFloors[refFloors.length - 1] : refFloors[0];
-
-      for (const refName of refNames) {
-        const targetIndex = lastCommentIndexByMember.get(refName);
-        if (targetIndex === undefined) continue;
-
-        let refCommentIndex = targetIndex;
-        const targetComment = commentDataList[targetIndex];
-        if (firstRefFloor && targetComment && firstRefFloor !== targetComment.floor) {
-          const exactIndex = commentIndexByMemberFloor.get(refName + "\u0000" + firstRefFloor);
-          if (exactIndex !== undefined && exactIndex < targetIndex) {
-            refCommentIndex = exactIndex;
-          }
-        }
-
-        cell.classList.add("v2p-indent");
-        cells[refCommentIndex].appendChild(cell);
-        break;
-      }
-
-      if (currentComment.memberName) {
-        lastCommentIndexByMember.set(currentComment.memberName, index);
-      }
-    });
-
-    updateReplyStructureClasses(cells);
-    nestedReplyApplied = true;
-    observeNestedReplyGeometry(cells);
-  }
-
-  function flattenNestedReplies() {
-    if (!/^\/t\/\d+/.test(window.location.pathname)) return;
-    stopNestedReplyGeometry();
-
-    const cells = (nestedReplyOrder.length > 0 ? nestedReplyOrder : getCommentCells())
-      .filter((cell) => cell && cell.isConnected);
-    if (cells.length === 0) return;
-
-    const root = nestedReplyRoot && nestedReplyRoot.isConnected
-      ? nestedReplyRoot
-      : cells.find((cell) => cell.parentElement)?.parentElement;
-    if (!root) return;
-
-    cells.forEach((cell) => {
-      if (nestedReplyAnchor && nestedReplyAnchor.parentNode === root) {
-        root.insertBefore(cell, nestedReplyAnchor);
-      } else {
-        root.appendChild(cell);
-      }
-      cell.classList.remove("v2p-indent", "v2p-reply-leaf", "v2p-reply-last");
-      delete cell.dataset.v2pReplyDepth;
-      for (const property of ["--v2p-reply-rail-start", "--v2p-reply-rail-offset", "--v2p-reply-branch-span", "--v2p-reply-branch-y"]) {
-        cell.style.removeProperty(property);
-      }
-    });
-    document.querySelectorAll("#Main .v2p-member-ref").forEach((ref) => {
-      ref.classList.add("v2p-member-ref-show");
-    });
-    nestedReplyApplied = false;
-  }
-
-  function updateReplyStructureClasses(cells) {
-    const depths = new Map();
-    cells.forEach((cell) => {
-      const depth = cell.parentElement?.matches('.cell[id^="r"]')
-        ? (depths.get(cell.parentElement) || 0) + 1
-        : 0;
-      depths.set(cell, depth);
-      cell.dataset.v2pReplyDepth = String(depth);
-      const hasNestedReply = !!cell.querySelector('.cell[id^="r"]');
-      const nextSibling = cell.nextElementSibling;
-      const hasNextReply = !!(nextSibling && nextSibling.matches('.cell[id^="r"]'));
-      cell.classList.toggle("v2p-reply-leaf", !hasNestedReply);
-      cell.classList.toggle("v2p-reply-last", !hasNextReply);
-    });
-  }
-
-  function calculateNestedReplyConnector(cellRect, parentAvatarRect, avatarRect, firstReply, gap, lineWidth) {
-    const railLeft = parentAvatarRect.left + parentAvatarRect.width / 2 - lineWidth / 2;
-    return {
-      start: firstReply ? parentAvatarRect.bottom + gap - cellRect.top : 0,
-      offset: railLeft - cellRect.left,
-      span: Math.max(0, avatarRect.left - gap - railLeft),
-      branchY: avatarRect.top + avatarRect.height / 2 - cellRect.top,
-    };
-  }
-
-  function updateNestedReplyGeometry() {
-    if (!nestedReplyApplied) return;
-    const cells = nestedReplyOrder.filter((cell) => cell.isConnected);
-    const avatars = new Map();
-    const firstReplies = new Map();
-    for (const cell of cells) {
-      const avatar = getDirectTable(cell)?.querySelector(".avatar");
-      if (avatar) avatars.set(cell, avatar.getBoundingClientRect());
-      if (cell.classList.contains("v2p-indent") && !firstReplies.has(cell.parentElement)) {
-        firstReplies.set(cell.parentElement, cell);
-      }
-    }
-
-    // Read all layout before writing styles; multi-line bodies can move every later branch.
-    const measurements = [];
-    for (const cell of cells) {
-      if (!cell.classList.contains("v2p-indent")) continue;
-      const avatar = avatars.get(cell);
-      const parentAvatar = avatars.get(cell.parentElement);
-      if (!avatar || !parentAvatar) continue;
-      const style = getComputedStyle(cell);
-      const geometry = calculateNestedReplyConnector(
-        cell.getBoundingClientRect(), parentAvatar, avatar,
-        firstReplies.get(cell.parentElement) === cell,
-        parseFloat(style.getPropertyValue("--v2p-reply-avatar-gap")) || 8,
-        parseFloat(style.getPropertyValue("--v2p-reply-line-width")) || 2,
-      );
-      measurements.push({ cell, geometry });
-    }
-    for (const { cell, geometry } of measurements) {
-      for (const [property, value] of [
-        ["--v2p-reply-rail-start", geometry.start],
-        ["--v2p-reply-rail-offset", geometry.offset],
-        ["--v2p-reply-branch-span", geometry.span],
-        ["--v2p-reply-branch-y", geometry.branchY],
-      ]) {
-        const pixels = value + "px";
-        if (cell.style.getPropertyValue(property) !== pixels) cell.style.setProperty(property, pixels);
-      }
-    }
-  }
-
-  function scheduleNestedReplyGeometry() {
-    if (!nestedReplyApplied || nestedReplyGeometryFrame !== null) return;
-    nestedReplyGeometryFrame = requestAnimationFrame(() => {
-      nestedReplyGeometryFrame = null;
-      updateNestedReplyGeometry();
-    });
-  }
-
-  function observeNestedReplyGeometry(cells) {
-    stopNestedReplyGeometry();
-    if (typeof ResizeObserver === "function") {
-      nestedReplyGeometryObserver = new ResizeObserver(scheduleNestedReplyGeometry);
-      for (const cell of cells) {
-        const table = getDirectTable(cell);
-        if (table) nestedReplyGeometryObserver.observe(table);
-      }
-      if (nestedReplyRoot) nestedReplyGeometryObserver.observe(nestedReplyRoot);
-    }
-    window.addEventListener("resize", scheduleNestedReplyGeometry, { passive: true });
-    nestedReplyRoot?.addEventListener("load", scheduleNestedReplyGeometry, true);
-    scheduleNestedReplyGeometry();
-  }
-
-  function stopNestedReplyGeometry() {
-    nestedReplyGeometryObserver?.disconnect();
-    nestedReplyGeometryObserver = null;
-    if (nestedReplyGeometryFrame !== null) cancelAnimationFrame(nestedReplyGeometryFrame);
-    nestedReplyGeometryFrame = null;
-    window.removeEventListener("resize", scheduleNestedReplyGeometry);
-    nestedReplyRoot?.removeEventListener("load", scheduleNestedReplyGeometry, true);
-  }
-
   function getCommentCells() {
     return Array.from(document.querySelectorAll('#Main .cell[id^="r"]')).filter((cell) => {
       const table = getDirectTable(cell);
       return table && getContentCell(table) && getReplyContentEl(table);
     });
-  }
-
-  function getCommentData(cell, index) {
-    const table = getDirectTable(cell);
-    const contentCell = table && getContentCell(table);
-    if (!contentCell) return null;
-
-    const member = contentCell.querySelector("strong > a");
-    const contentEl = getReplyContentEl(table);
-    if (!member || !contentEl) return null;
-
-    const content = contentEl.textContent || "";
-    const memberNameMatches = Array.from(content.matchAll(/@([a-zA-Z0-9]+)/g));
-    const floorNumberMatches = Array.from(content.matchAll(/#(\d+)/g));
-
-    return {
-      id: cell.id,
-      index,
-      memberName: (member.textContent || "").trim(),
-      contentEl,
-      floor: ((contentCell.querySelector("span.no") || {}).textContent || "").trim(),
-      refMemberNames: memberNameMatches.map((match) => match[1]),
-      refFloors: floorNumberMatches.map((match) => match[1]),
-    };
   }
 
   function getDirectTable(cell) {
@@ -8439,25 +8043,14 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     return null;
   }
 
-  function hideSingleMemberRef(contentEl, memberName) {
-    const link = Array.from(contentEl.querySelectorAll('a[href*="/member/"]')).find(
-      (item) => (item.textContent || "").trim() === memberName,
-    );
-    if (!link || !link.previousSibling || link.previousSibling.nodeType !== Node.TEXT_NODE) return;
-
-    const textNode = link.previousSibling;
-    const text = textNode.textContent || "";
-    if (!text.endsWith("@")) return;
-
-    textNode.textContent = text.slice(0, -1);
-    const span = document.createElement("span");
-    span.className = "v2p-member-ref";
-    span.appendChild(document.createTextNode("@"));
-    span.appendChild(link.cloneNode(true));
-    link.replaceWith(span);
-  }
-
   function syncCodeHighlight(mode) {
+    if (docEl.hasAttribute("data-site-theme")) {
+      docEl.dataset.siteTheme = mode;
+      document.querySelectorAll("[data-theme-scheme]").forEach((element) => {
+        element.setAttribute("media", element.dataset.themeScheme === mode ? "all" : "not all");
+      });
+      return;
+    }
     const link = document.querySelector('link[href*="tomorrow-night.css"], link[href*="tomorrow.css"]');
     if (!link) return;
 

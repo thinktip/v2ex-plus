@@ -15,12 +15,14 @@
 		D2ADC186300F5EE500D13ACC /* ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2ADC185300F5EE500D13ACC /* ViewController.swift */; };
 		D2ADC189300F5EE500D13ACC /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = D2ADC187300F5EE500D13ACC /* Main.storyboard */; };
 		D2ADC18B300F5EE700D13ACC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D2ADC18A300F5EE700D13ACC /* Assets.xcassets */; };
+		E2ADC18B300F5EE700D13ACC /* Original.icon in Resources */ = {isa = PBXBuildFile; fileRef = E2ADC18A300F5EE700D13ACC /* Original.icon */; };
 		D2ADC192300F5EE700D13ACC /* V2EX Plus Extension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D2ADC191300F5EE700D13ACC /* V2EX Plus Extension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		D2ADC197300F5EE700D13ACC /* SafariWebExtensionHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2ADC196300F5EE700D13ACC /* SafariWebExtensionHandler.swift */; };
 		D2ADC1AB300F5EE700D13ACC /* icon16.png in Resources */ = {isa = PBXBuildFile; fileRef = D2ADC1A3300F5EE700D13ACC /* icon16.png */; };
 		D2ADC1AC300F5EE700D13ACC /* icon48.png in Resources */ = {isa = PBXBuildFile; fileRef = D2ADC1A4300F5EE700D13ACC /* icon48.png */; };
 		D2ADC1AD300F5EE700D13ACC /* lite.css in Resources */ = {isa = PBXBuildFile; fileRef = D2ADC1A5300F5EE700D13ACC /* lite.css */; };
 		D2ADC1AE300F5EE700D13ACC /* icon128.png in Resources */ = {isa = PBXBuildFile; fileRef = D2ADC1A6300F5EE700D13ACC /* icon128.png */; };
+		E2ADC1AE300F5EE700D13ACC /* app-icon128.png in Resources */ = {isa = PBXBuildFile; fileRef = E2ADC1A6300F5EE700D13ACC /* app-icon128.png */; };
 		D2ADC1AF300F5EE700D13ACC /* preflight.js in Resources */ = {isa = PBXBuildFile; fileRef = D2ADC1A7300F5EE700D13ACC /* preflight.js */; };
 		D2ADC1B0300F5EE700D13ACC /* manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = D2ADC1A8300F5EE700D13ACC /* manifest.json */; };
 		D2ADC1B1300F5EE700D13ACC /* lite.js in Resources */ = {isa = PBXBuildFile; fileRef = D2ADC1A9300F5EE700D13ACC /* lite.js */; };
@@ -64,6 +66,7 @@
 		D2ADC185300F5EE500D13ACC /* ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewController.swift; sourceTree = "<group>"; };
 		D2ADC188300F5EE500D13ACC /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		D2ADC18A300F5EE700D13ACC /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		E2ADC18A300F5EE700D13ACC /* Original.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = Original.icon; sourceTree = "<group>"; };
 		D2ADC18C300F5EE700D13ACC /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		D2ADC191300F5EE700D13ACC /* V2EX Plus Extension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "V2EX Plus Extension.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		D2ADC196300F5EE700D13ACC /* SafariWebExtensionHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariWebExtensionHandler.swift; sourceTree = "<group>"; };
@@ -72,6 +75,7 @@
 		D2ADC1A4300F5EE700D13ACC /* icon48.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = icon48.png; path = Resources/icon48.png; sourceTree = "<group>"; };
 		D2ADC1A5300F5EE700D13ACC /* lite.css */ = {isa = PBXFileReference; lastKnownFileType = text.css; name = lite.css; path = Resources/lite.css; sourceTree = "<group>"; };
 		D2ADC1A6300F5EE700D13ACC /* icon128.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = icon128.png; path = Resources/icon128.png; sourceTree = "<group>"; };
+		E2ADC1A6300F5EE700D13ACC /* app-icon128.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = app-icon128.png; path = Resources/app-icon128.png; sourceTree = "<group>"; };
 		D2ADC1A7300F5EE700D13ACC /* preflight.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = preflight.js; path = Resources/preflight.js; sourceTree = "<group>"; };
 		D2ADC1A8300F5EE700D13ACC /* manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = manifest.json; path = Resources/manifest.json; sourceTree = "<group>"; };
 		D2ADC1A9300F5EE700D13ACC /* lite.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = lite.js; path = Resources/lite.js; sourceTree = "<group>"; };
@@ -122,6 +126,7 @@
 				D2ADC185300F5EE500D13ACC /* ViewController.swift */,
 				D2ADC187300F5EE500D13ACC /* Main.storyboard */,
 				D2ADC18A300F5EE700D13ACC /* Assets.xcassets */,
+				E2ADC18A300F5EE700D13ACC /* Original.icon */,
 				D2ADC18C300F5EE700D13ACC /* Info.plist */,
 				D2ADC17B300F5EE500D13ACC /* Resources */,
 			);
@@ -156,6 +161,7 @@
 				D2ADC1A4300F5EE700D13ACC /* icon48.png */,
 				D2ADC1A5300F5EE700D13ACC /* lite.css */,
 				D2ADC1A6300F5EE700D13ACC /* icon128.png */,
+				E2ADC1A6300F5EE700D13ACC /* app-icon128.png */,
 				D2ADC1A7300F5EE700D13ACC /* preflight.js */,
 				D2ADC1A8300F5EE700D13ACC /* manifest.json */,
 				D2ADC1A9300F5EE700D13ACC /* lite.js */,
@@ -254,6 +260,7 @@
 				D2ADC184300F5EE500D13ACC /* Script.js in Resources */,
 				D2ADC17E300F5EE500D13ACC /* Main.html in Resources */,
 				D2ADC18B300F5EE700D13ACC /* Assets.xcassets in Resources */,
+				E2ADC18B300F5EE700D13ACC /* Original.icon in Resources */,
 				D2ADC182300F5EE500D13ACC /* Style.css in Resources */,
 			);
 		};
@@ -263,6 +270,7 @@
 				D2ADC1AC300F5EE700D13ACC /* icon48.png in Resources */,
 				D2ADC1AB300F5EE700D13ACC /* icon16.png in Resources */,
 				D2ADC1AE300F5EE700D13ACC /* icon128.png in Resources */,
+				E2ADC1AE300F5EE700D13ACC /* app-icon128.png in Resources */,
 				D2ADC1B2300F5EE700D13ACC /* icon32.png in Resources */,
 				D2ADC1AF300F5EE700D13ACC /* preflight.js in Resources */,
 				D2ADC1B0300F5EE700D13ACC /* manifest.json in Resources */,
@@ -443,7 +451,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -458,7 +466,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
-				MARKETING_VERSION = 1.13.60;
+				MARKETING_VERSION = 1.13.62;
 				OTHER_LDFLAGS = (
 					"-framework",
 					SafariServices,
@@ -478,7 +486,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -493,7 +501,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
-				MARKETING_VERSION = 1.13.60;
+				MARKETING_VERSION = 1.13.62;
 				OTHER_LDFLAGS = (
 					"-framework",
 					SafariServices,
@@ -512,11 +520,11 @@
 		D2ADC1A0300F5EE700D13ACC /* Debug configuration for PBXNativeTarget "V2EX Plus" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = Original;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -533,7 +541,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.13.60;
+				MARKETING_VERSION = 1.13.62;
 				OTHER_LDFLAGS = (
 					"-framework",
 					SafariServices,
@@ -555,11 +563,11 @@
 		D2ADC1A1300F5EE700D13ACC /* Release configuration for PBXNativeTarget "V2EX Plus" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = Original;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -576,7 +584,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.13.60;
+				MARKETING_VERSION = 1.13.62;
 				OTHER_LDFLAGS = (
 					"-framework",
 					SafariServices,

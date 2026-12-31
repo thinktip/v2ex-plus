@@ -27,6 +27,7 @@ const resourceNames = [
   bridgeName,
   ...popupNames,
   ...iconNames,
+  "app-icon128.png",
 ];
 const xcodeResourceDirectory = path.join(
   repositoryDirectory,
@@ -222,7 +223,6 @@ function createManifest(description) {
     host_permissions: [
       "https://v2ex.com/*",
       "https://*.v2ex.com/*",
-      "https://upload-cloud.2smile.top/*",
       "https://api.imgur.com/*",
     ],
     action: {
@@ -259,6 +259,7 @@ function createManifest(description) {
 }
 
 const safariManifest = createManifest("Safari edition of V2EX Plus.");
+safariManifest.icons = { 128: "app-icon128.png" };
 const chromeManifest = createManifest("Chrome edition of V2EX Plus.");
 await mkdir(outputDirectory, { recursive: true });
 await Promise.all([
@@ -269,6 +270,7 @@ await Promise.all([
   writeFile(chromeRuntimePath, runtime, "utf8"),
   writeFile(chromeManifestPath, `${JSON.stringify(chromeManifest, null, 2)}\n`, "utf8"),
   copyFile(chromePreflightPath, safariPreflightPath),
+  copyFile(path.join(chromeDirectory, "icon128.png"), path.join(outputDirectory, "app-icon128.png")),
   copyFile(path.join(chromeDirectory, bridgeName), path.join(outputDirectory, bridgeName)),
   ...popupNames.map((popupName) =>
     copyFile(path.join(chromeDirectory, popupName), path.join(outputDirectory, popupName)),

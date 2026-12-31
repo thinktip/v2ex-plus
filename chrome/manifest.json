@@ -4,7 +4,7 @@
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
   },
   "name": "V2EX Plus",
-  "version": "1.13.60",
+  "version": "1.13.62",
   "description": "Chrome edition of V2EX Plus.",
   "permissions": [
     "storage",
@@ -17,7 +17,6 @@
   "host_permissions": [
     "https://v2ex.com/*",
     "https://*.v2ex.com/*",
-    "https://upload-cloud.2smile.top/*",
     "https://api.imgur.com/*"
   ],
   "action": {

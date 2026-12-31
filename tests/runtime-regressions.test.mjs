@@ -46,7 +46,7 @@ test('newest preview wins when requests complete out of order', async () => {
 });
 test('reply lookup recognizes folded content without taking a nested reply', () => {
   const ctx = vm.createContext({});
-  vm.runInContext(section(source, '  function getContentCell(', '  function hideSingleMemberRef('), ctx);
+  vm.runInContext(section(source, '  function getContentCell(', '  function syncCodeHighlight('), ctx);
   const content = { classList: { contains: name => name === 'reply_content' } };
   const td = { children: [content] }, table = { tBodies: [{ rows: [{ cells: [{}, {}, td] }] }] };
   assert.equal(ctx.getReplyContentEl(table), content);

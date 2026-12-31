@@ -18,6 +18,30 @@ test('native extension still reads configured preferences', async () => {
   assert.equal(await context.readUploadSetting('spacing', 'standard'), 'compact');
   assert.equal(await context.readBooleanSetting('show', true), false);
 });
+test('R2 rejects missing or insecure destinations before reading a token', async () => {
+  const code = source.slice(source.indexOf('  async function uploadImageToR2('), source.indexOf('  async function uploadImageToImgur('));
+  const context = vm.createContext({URL, R2_UPLOAD_ENDPOINT_KEY: 'endpoint', createImageUploadError: message => new Error(message)});
+  vm.runInContext(code, context);
+  for (const endpoint of [undefined, '', 'http://example.com/upload', '/upload']) {
+    await assert.rejects(context.uploadImageToR2({}, {endpoint}), /invalid R2 endpoint/);
+  }
+});
+
+test('Safari separates its toolbar glyph from its full extension icon', async () => {
+  const bytes = name => readFile(new URL('../' + name, import.meta.url));
+  for (const directory of ['safari/web-extension', 'safari/xcode/V2EX Plus/V2EX Plus Extension/Resources']) {
+    const manifest = JSON.parse(await read(directory + '/manifest.json'));
+    assert.notEqual(manifest.icons[128], manifest.action.default_icon[128]);
+    assert.deepEqual(await bytes(directory + '/' + manifest.icons[128]), await bytes('chrome/icon128.png'));
+    for (const [size, file] of Object.entries(manifest.action.default_icon)) {
+      const icon = await bytes(directory + '/' + file);
+      assert.deepEqual(icon, await bytes('safari/assets/toolbar-icon' + size + '.png'));
+      assert.equal(icon.readUInt32BE(16), Number(size));
+      assert.equal(icon.readUInt32BE(20), Number(size));
+    }
+  }
+});
+
 test('runtime, CSS and versions agree across all extension outputs', async () => {
   const version = source.match(/^\/\/ @version\s+(\S+)/m)[1];
   const directories = ['chrome', 'safari/web-extension', 'safari/xcode/V2EX Plus/V2EX Plus Extension/Resources'];

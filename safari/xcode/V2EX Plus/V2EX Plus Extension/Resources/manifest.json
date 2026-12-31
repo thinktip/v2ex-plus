@@ -4,7 +4,7 @@
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
   },
   "name": "V2EX Plus",
-  "version": "1.13.60",
+  "version": "1.13.62",
   "description": "Safari edition of V2EX Plus.",
   "permissions": [
     "storage",
@@ -17,7 +17,6 @@
   "host_permissions": [
     "https://v2ex.com/*",
     "https://*.v2ex.com/*",
-    "https://upload-cloud.2smile.top/*",
     "https://api.imgur.com/*"
   ],
   "action": {
@@ -58,9 +57,6 @@
     }
   ],
   "icons": {
-    "16": "icon16.png",
-    "32": "icon32.png",
-    "48": "icon48.png",
-    "128": "icon128.png"
+    "128": "app-icon128.png"
   }
 }
