@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         V2EX Plus
 // @namespace    https://v2ex.com/
-// @version      1.13.66
+// @version      1.13.67
 // @description  Lightweight V2EX layout, theme, navigation, reading, reply, and image tools.
 // @match        https://v2ex.com/*
 // @match        https://*.v2ex.com/*
@@ -4236,6 +4236,7 @@ html.v2p-theme-dark-default #Rightbar .v2p-lite-member-shortcut-chat:hover {
 
   let bootObserver = null;
   let bootSyncScheduled = false;
+  let bootWrapper = null;
   let pageInitialized = false;
   let emojiPickerEnabled = true;
   let replySubmitShortcutBound = false;
@@ -4562,13 +4563,19 @@ html.v2p-theme-dark-default #Rightbar .v2p-lite-member-shortcut-chat:hover {
 
       initMobileLayout();
       applyThemeClasses(effectiveMode);
-      markPageStructure(document);
-      const topTools = document.querySelector("#Top .tools, #site-header");
-      if (topTools) ensureToggle();
+      // A streamed topic can arrive over many frames without ever having #Tabs.
+      // initializePage performs the complete pass once parsing has finished.
+      const wrapper = document.getElementById("Wrapper");
+      if (wrapper && wrapper !== bootWrapper) {
+        bootWrapper = wrapper;
+        markPageStructure(wrapper);
+      }
+      const topTools = document.getElementById("site-header") || document.querySelector("#Top .tools");
+      if (topTools && document.getElementById(TOGGLE_ID)?.parentNode !== topTools) ensureToggle();
       const tabsReady = attemptEarlyNodeNavigation();
       if (
         document.body &&
-        document.getElementById("Wrapper") &&
+        wrapper &&
         topTools &&
         (tabsReady || document.readyState !== "loading")
       ) {
@@ -5830,7 +5837,11 @@ html.v2p-theme-dark-default #Rightbar .v2p-lite-member-shortcut-chat:hover {
     trigger.innerHTML =
       '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M8 14s1.5 2 4 2 4-2 4-2"></path><path d="M9 9h.01M15 9h.01"></path></svg>';
 
-    const panel = createEmojiPanel((emoji) => insertTextToTextarea(textarea, emoji));
+    const panel = document.createElement("div");
+    panel.className = "v2p-lite-emoji-panel";
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-label", "选择表情");
+    panel.hidden = true;
     const panelId = "v2p-lite-emoji-panel";
     panel.id = panelId;
     trigger.setAttribute("aria-controls", panelId);
@@ -5873,6 +5884,9 @@ html.v2p-theme-dark-default #Rightbar .v2p-lite-member-shortcut-chat:hover {
     trigger.addEventListener("click", (event) => {
       event.stopPropagation();
       if (panel.hidden) {
+        if (!panel.firstElementChild) {
+          populateEmojiPanel(panel, (emoji) => insertTextToTextarea(textarea, emoji));
+        }
         positionPanel();
         trigger.setAttribute("aria-expanded", "true");
       } else {
@@ -5908,13 +5922,7 @@ html.v2p-theme-dark-default #Rightbar .v2p-lite-member-shortcut-chat:hover {
     return true;
   }
 
-  function createEmojiPanel(insertEmoji) {
-    const panel = document.createElement("div");
-    panel.className = "v2p-lite-emoji-panel";
-    panel.setAttribute("role", "dialog");
-    panel.setAttribute("aria-label", "选择表情");
-    panel.hidden = true;
-
+  function populateEmojiPanel(panel, insertEmoji) {
     EMOJI_GROUPS.forEach((emojiGroup) => {
       const group = document.createElement("section");
       group.className = "v2p-lite-emoji-group";
@@ -5949,7 +5957,6 @@ html.v2p-theme-dark-default #Rightbar .v2p-lite-member-shortcut-chat:hover {
       group.append(title, list);
       panel.appendChild(group);
     });
-    return panel;
   }
 
   function transformEmojiTokens(text) {
@@ -8277,5 +8284,6 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     if (!bootObserver) return;
     bootObserver.disconnect();
     bootObserver = null;
+    bootWrapper = null;
   }
 })();

@@ -10,6 +10,47 @@ function section(text, start, end) {
   return text.slice(a, b);
 }
 function deferred() { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; }
+test('streamed topics scan the wrapper once while continuing to look for late navigation', () => {
+  const scans = [], frames = [];
+  let wrapper = {}, attempts = 0;
+  const context = vm.createContext({
+    bootObserver: {}, bootSyncScheduled: false, bootWrapper: null, effectiveMode: 'light',
+    document: { readyState: 'loading', body: {}, querySelector: () => null,
+      getElementById: id => id === 'Wrapper' ? wrapper : null },
+    initMobileLayout() {}, applyThemeClasses() {}, markPageStructure: root => scans.push(root),
+    attemptEarlyNodeNavigation: () => { attempts++; return false; },
+    requestAnimationFrame: fn => frames.push(fn),
+  });
+  vm.runInContext(section(source, '  function scheduleBootSync()', '  function injectStyle('), context);
+  const frame = () => { context.scheduleBootSync(); context.scheduleBootSync(); frames.shift()(); };
+  frame(); frame(); frame();
+  assert.equal(attempts, 3);
+  assert.deepEqual(scans, [wrapper]);
+  wrapper = {};
+  frame();
+  assert.equal(scans.length, 2);
+  assert.equal(scans[1], wrapper);
+});
+
+test('the reply picker builds its contents only on first open', () => {
+  let count = 0, trigger, panel;
+  const element = () => ({ style: {}, setAttribute() {}, addEventListener(k, fn) { this[k] = fn; },
+    getBoundingClientRect: () => ({left: 0, top: 0, bottom: 32, width: 32, height: 32}) });
+  const form = { ...element(), dataset: {}, querySelector: () => ({ insertAdjacentElement(_, el) { trigger = el; } }) };
+  const context = vm.createContext({
+    document: { ...element(), querySelector: () => ({ form }), createElement: element, body: {appendChild(el) { panel = el; }} },
+    docEl: {classList: {contains: () => false}}, window: element(),
+    populateEmojiPanel(el) { count++; el.firstElementChild = {}; },
+  });
+  vm.runInContext(section(source, '  function bindReplyEmojiPicker()', '  function populateEmojiPanel('), context);
+  context.bindReplyEmojiPicker();
+  assert.equal(count, 0);
+  for (const hidden of [false, true, false]) {
+    trigger.click({stopPropagation() {}});
+    assert.equal(panel.hidden, hidden);
+    assert.equal(count, 1);
+  }
+});
 function previewHarness() {
   const requests = [];
   const context = vm.createContext({
