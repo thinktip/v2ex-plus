@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         V2EX Plus
 // @namespace    https://v2ex.com/
-// @version      1.13.64
+// @version      1.13.66
 // @description  Lightweight V2EX layout, theme, navigation, reading, reply, and image tools.
 // @match        https://v2ex.com/*
 // @match        https://*.v2ex.com/*
@@ -21,6 +21,8 @@
   const PREPAINT_STYLE_ID = "v2p-lite-prepaint-style";
   const RUNTIME_MARKER = "v2pLiteRuntime";
   const THEME_META_ID = "v2p-lite-theme-color";
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const TOGGLE_ID = "v2p-lite-theme-toggle";
   const NATIVE_TOGGLE_SELECTOR = 'a[href*="/settings/night/toggle"]';
   const STRUCTURE_MARKER_SELECTOR = [
@@ -219,6 +221,9 @@ html.v2p-lite-prepaint.v2p-theme-dark-default #Wrapper {
 html.v2p-lite-prepaint.v2p-theme-light-default #search-container {
   background-color: #e6e6e6 !important;
   transition: none !important;
+}
+html.v2p-lite-prepaint.v2p-theme-light-default #site-header #search-container {
+  background-color: #e1e6ec !important;
 }
 html.v2p-lite-prepaint #Logo,
 html.v2p-lite-prepaint #LogoMobile {
@@ -3239,31 +3244,100 @@ html.v2p-mobile #site-header {
   width: 100%;
   height: auto;
   min-height: 56px;
-  padding: calc(6px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 6px max(12px, env(safe-area-inset-left, 0px));
+  padding: calc(6px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 6px calc(max(8px, env(safe-area-inset-left, 0px)) + 13px);
   color: var(--v2p-color-font-primary);
-  background: var(--v2p-color-bg-content);
-  border-bottom: 1px solid var(--box-border-color);
+  background: var(--v2p-color-background) !important;
+  border: 0 !important;
+  box-shadow: none !important;
 }
 html.v2p-mobile #site-header #site-header-logo { display: flex; align-items: center; width: 90px; height: 40px; margin: 0; }
 html.v2p-mobile #site-header #LogoMobile { width: 86px !important; height: 32px !important; background-size: contain !important; background-position: center; }
 html.v2p-mobile.v2p-theme-dark-default #LogoMobile { filter: invert(1) brightness(0.9) contrast(0.9); }
-html.v2p-mobile #site-header #search-container {
+/* Keep the header tracks fixed while search expands over the two actions. */
+#site-header > #search-container {
+  grid-area: 1 / 2 / 2 / -1;
+  justify-self: end;
+  width: min(164px, calc(100% - 104px));
+  margin: 0 100px 0 0;
+}
+html.v2p-mobile #site-header > #v2p-lite-theme-toggle { grid-area: 1 / 3; }
+html.v2p-mobile #site-header > #site-header-menu { grid-area: 1 / 4; }
+html.v2p-mobile #site-header > #search-container:is(:focus-within, :active) {
+  width: calc(100% - 13px);
+  margin-right: 9px;
+}
+html.v2p-mobile #site-header > #search-container:is(:focus-within, :active) ~ :is(#v2p-lite-theme-toggle, #site-header-menu) {
+  visibility: hidden;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html.v2p-mobile #site-header > #search-container {
+    transition: width 180ms ease-out, margin-right 180ms ease-out;
+  }
+  html.v2p-mobile #site-header > :is(#v2p-lite-theme-toggle, #site-header-menu) {
+    transition: visibility 0s 180ms;
+  }
+  html.v2p-mobile #site-header > #search-container:is(:focus-within, :active) ~ :is(#v2p-lite-theme-toggle, #site-header-menu) {
+    transition-delay: 0s;
+  }
+}
+#site-header #search-container {
+  --v2p-search-hint: #59697c;
   position: relative;
   box-sizing: border-box;
   min-width: 0;
-  width: 100%;
   height: 36px;
-  margin: 0;
-  padding: 0 6px 0 28px;
-  border-radius: 12px;
+  padding: 0 10px 0 34px;
+  border-radius: 18px !important;
+  background-color: #e1e6ec;
+}
+html.v2p-theme-dark-default #site-header #search-container {
+  --v2p-search-hint: #b0bbc8;
+  background-color: #323b46 !important;
+}
+html.v2p-mobile #site-header #search-container::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+  opacity: 1;
+  filter: none;
+  background: var(--v2p-search-hint);
+  --v2p-search-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='7.5'/%3E%3Cpath d='m16 16 5 5'/%3E%3C/svg%3E") center / contain no-repeat;
+  -webkit-mask: var(--v2p-search-mask);
+  mask: var(--v2p-search-mask);
+}
+html.v2p-mobile #site-header #search-container:focus-within {
+  box-shadow: inset 0 0 0 1px var(--v2p-color-accent-500);
+}
+html.v2p-mobile #site-header #search-container:focus-within::before {
+  background-color: var(--v2p-color-accent-600);
 }
 html.v2p-mobile #site-header #search {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  height: 34px;
+  height: 100%;
+  padding: 0;
   font-size: 16px;
+  color: var(--v2p-color-foreground);
   background-color: transparent;
+}
+html.v2p-mobile #site-header #search::placeholder {
+  color: var(--v2p-search-hint);
+  font-size: 14px;
+  opacity: 1;
+}
+html.v2p-mobile #site-header #search-container #search-result {
+  top: calc(100% + 6px);
+  left: auto;
+  right: 0;
+  width: min(340px, calc(100% + 98px));
+  box-sizing: border-box;
 }
 html.v2p-mobile #site-header #v2p-lite-theme-toggle {
   width: 44px !important;
@@ -3360,7 +3434,6 @@ html.v2p-mobile #Main .box:has(#Tabs) > :first-child { border-top-left-radius: i
 
 
 /* Mobile density: override native menu padding and desktop reading spacing. */
-html.v2p-mobile #site-header { background: transparent !important; border: 0 !important; box-shadow: none !important; }
 html.v2p-mobile #site-header #site-header-menu #menu-body { width: min(220px, calc(100vw - 24px)); padding: 4px; max-height: calc(100dvh - 76px); overflow-y: auto; }
 html.v2p-mobile #site-header #site-header-menu #menu-body .cell { padding: 0; margin: 0; border: 0; }
 /* An empty theme or activity row would stack two separators above logout. */
@@ -3403,7 +3476,9 @@ html.v2p-mobile #site-header #site-header-menu #menu-body > .cell ~ .cell { bord
   }
 }
 
-html.v2p-mobile #Wrapper > #Main.content { padding: 0 8px !important; }
+html.v2p-mobile #Wrapper > #Main.content {
+  padding: 0 max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px)) !important;
+}
 html.v2p-mobile #Main > .box { padding: 0 8px !important; }
 html.v2p-mobile #Main #Tabs { padding: 5px 0 !important; gap: 3px; }
 html.v2p-mobile #Main #Tabs :is(.tab,.tab_current) { min-height: 32px !important; padding: 4px 8px !important; margin: 0; font-size: 12px; line-height: 20px; }
@@ -3417,7 +3492,7 @@ html.v2p-mobile #Main .cell.item :is(.topic_info,.small) { line-height: 1.4; mar
 html.v2p-mobile #Main :is(a.node,.item_node) { font-size: 10px !important; line-height: 16px; padding: 0 5px !important; }
 html.v2p-mobile #Main :is(.topic_content,.reply_content) { line-height: 1.5 !important; }
 html.v2p-mobile #Main .topic_content p { margin: 0 0 10px; }
-html.v2p-mobile #Main #reply-box.reply-box-sticky { margin: 0; padding: 0 8px; bottom: 8px; }
+html.v2p-mobile #Main #reply-box.reply-box-sticky { margin: 0; padding: 0 8px; bottom: max(8px, env(safe-area-inset-bottom, 0px)); }
 /* Only the composer identity is redundant; keep authors in actual replies. */
 html.v2p-mobile #Main #reply-box > .cell > a[href^="/member/"],
 html.v2p-mobile #Main #reply-box > .cell > .avatar,
@@ -4219,7 +4294,18 @@ html.v2p-theme-dark-default #Rightbar .v2p-lite-member-shortcut-chat:hover {
   function initializePage() {
     if (pageInitialized) return;
     pageInitialized = true;
+    if (isIOS) ensureViewportMeta();
     initMobileLayout();
+    const search = document.querySelector("#site-header #search");
+    if (search) {
+      const label = docEl.lang?.startsWith("en") ? "Search" : "搜索";
+      search.placeholder = label;
+      if (!search.hasAttribute("aria-label")) search.setAttribute("aria-label", label);
+      search.setAttribute("enterkeyhint", "search");
+      search.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !event.isComposing) search.blur();
+      });
+    }
     markPageStructure(document);
     stopBootObserver();
     applyTheme();
@@ -8046,16 +8132,32 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       (document.head || docEl).appendChild(meta);
     }
     if (meta.content !== THEME_META_COLORS[mode]) meta.content = THEME_META_COLORS[mode];
+    // Safari uses the first matching theme color. V2EX may write its own pair
+    // before or after the userscript starts, including on restored pages.
+    if (isIOS && document.head && document.head.querySelector('meta[name="theme-color"]') !== meta) {
+      document.head.prepend(meta);
+    }
   }
 
   function ensureViewportMeta() {
     let meta = document.querySelector('meta[name="viewport"]');
+    if (isIOS) {
+      // Wait for the native viewport when injected before the head is parsed.
+      if (!meta && document.readyState === "loading") return;
+      if (meta) {
+        const options = meta.content.split(/[,;]/).map((part) => part.trim()).filter(Boolean);
+        const retained = options.filter((part) => !/^viewport-fit\s*=/i.test(part));
+        const content = [...retained, "viewport-fit=cover"].join(", ");
+        if (meta.content !== content) meta.content = content;
+        return;
+      }
+    }
     if (!meta) {
       meta = document.createElement("meta");
       meta.name = "viewport";
       (document.head || docEl).appendChild(meta);
     }
-    const content = "width=device-width, initial-scale=1";
+    const content = "width=device-width, initial-scale=1" + (isIOS ? ", viewport-fit=cover" : "");
     if (meta.content !== content) meta.content = content;
   }
 

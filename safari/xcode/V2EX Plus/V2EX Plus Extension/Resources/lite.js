@@ -1,4 +1,4 @@
-// Generated from userscript/v2ex-plus.user.js 1.13.64. Do not edit directly.
+// Generated from userscript/v2ex-plus.user.js 1.13.66. Do not edit directly.
 (function boot() {
   "use strict";
 
@@ -8,6 +8,8 @@
   const PREPAINT_STYLE_ID = "v2p-lite-prepaint-style";
   const RUNTIME_MARKER = "v2pLiteRuntime";
   const THEME_META_ID = "v2p-lite-theme-color";
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const TOGGLE_ID = "v2p-lite-theme-toggle";
   const NATIVE_TOGGLE_SELECTOR = 'a[href*="/settings/night/toggle"]';
   const STRUCTURE_MARKER_SELECTOR = [
@@ -314,7 +316,18 @@
   function initializePage() {
     if (pageInitialized) return;
     pageInitialized = true;
+    if (isIOS) ensureViewportMeta();
     initMobileLayout();
+    const search = document.querySelector("#site-header #search");
+    if (search) {
+      const label = docEl.lang?.startsWith("en") ? "Search" : "搜索";
+      search.placeholder = label;
+      if (!search.hasAttribute("aria-label")) search.setAttribute("aria-label", label);
+      search.setAttribute("enterkeyhint", "search");
+      search.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !event.isComposing) search.blur();
+      });
+    }
     markPageStructure(document);
     stopBootObserver();
     applyTheme();
@@ -4141,16 +4154,32 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       (document.head || docEl).appendChild(meta);
     }
     if (meta.content !== THEME_META_COLORS[mode]) meta.content = THEME_META_COLORS[mode];
+    // Safari uses the first matching theme color. V2EX may write its own pair
+    // before or after the userscript starts, including on restored pages.
+    if (isIOS && document.head && document.head.querySelector('meta[name="theme-color"]') !== meta) {
+      document.head.prepend(meta);
+    }
   }
 
   function ensureViewportMeta() {
     let meta = document.querySelector('meta[name="viewport"]');
+    if (isIOS) {
+      // Wait for the native viewport when injected before the head is parsed.
+      if (!meta && document.readyState === "loading") return;
+      if (meta) {
+        const options = meta.content.split(/[,;]/).map((part) => part.trim()).filter(Boolean);
+        const retained = options.filter((part) => !/^viewport-fit\s*=/i.test(part));
+        const content = [...retained, "viewport-fit=cover"].join(", ");
+        if (meta.content !== content) meta.content = content;
+        return;
+      }
+    }
     if (!meta) {
       meta = document.createElement("meta");
       meta.name = "viewport";
       (document.head || docEl).appendChild(meta);
     }
-    const content = "width=device-width, initial-scale=1";
+    const content = "width=device-width, initial-scale=1" + (isIOS ? ", viewport-fit=cover" : "");
     if (meta.content !== content) meta.content = content;
   }
 

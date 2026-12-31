@@ -21,6 +21,40 @@ test('channel selection prefers URL, then native selection, then homepage histor
   assert.equal(select('', null), undefined);
 });
 
+function mobileHead(viewport, loading = false) {
+  const metas = [{ name: 'theme-color', content: '#fff' }];
+  if (viewport) metas.push({ name: 'viewport', content: viewport });
+  const head = {
+    querySelector: selector => metas.find(m => selector.includes('"' + m.name + '"')),
+    appendChild: m => metas.push(m),
+    prepend(m) { metas.splice(metas.indexOf(m), 1); metas.unshift(m); },
+  };
+  const document = { head, readyState: loading ? 'loading' : 'interactive',
+    querySelector: head.querySelector, createElement: () => ({}), getElementById: id => metas.find(m => m.id === id) };
+  const ctx = vm.createContext({isIOS: true, document, THEME_META_ID: 'plus', THEME_META_COLORS: {light:'#f2f3f5',dark:'#1c2128'}});
+  vm.runInContext(source.slice(source.indexOf('  function updateThemeColor('), source.indexOf('  function ensureToggle(')), ctx);
+  return {ctx, metas, document};
+}
+
+test('iOS preserves zoom and applies cover only once when replacing a viewport fit', () => {
+  const {ctx, metas} = mobileHead('width=device-width, maximum-scale=5.0, viewport-fit=contain');
+  ctx.ensureViewportMeta(); ctx.ensureViewportMeta();
+  assert.equal(metas[1].content, 'width=device-width, maximum-scale=5.0, viewport-fit=cover');
+});
+
+test('early injection waits for the native viewport and prioritizes the current theme', () => {
+  const {ctx, metas, document} = mobileHead(null, true);
+  ctx.ensureViewportMeta();
+  assert.equal(metas.length, 1);
+  document.readyState = 'interactive';
+  ctx.ensureViewportMeta(); ctx.updateThemeColor('light');
+  assert.equal(metas[0].content, '#f2f3f5');
+  ctx.updateThemeColor('dark');
+  assert.equal(metas[0].content, '#1c2128');
+  assert.equal(metas.length, 3);
+  assert.match(metas[2].content, /viewport-fit=cover/);
+});
+
 function fixture(mobile, existingId = '') {
   const classes = new Set();
   const content = { id: existingId, children: ['topic', 'replies'] };
